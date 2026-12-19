@@ -9,7 +9,7 @@ import {
   clampLimit,
   err,
   errorMessage,
-  formatStock,
+  stockLabel,
   ok,
   partBrief,
   plural,
@@ -117,7 +117,7 @@ export function registerFindAlternatives(server: McpServer, deps: ToolDeps): voi
         }
         const top = candidates[0];
         return ok(
-          `${plural(candidates.length, "alternative")} found for ${target.lcsc} (${target.mfr}) — top: ${top.part.lcsc} (${top.part.tier}, ${formatStock(top.part.stock)} stock)`,
+          `${plural(candidates.length, "alternative")} found for ${target.lcsc} (${target.mfr}) — top: ${top.part.lcsc} (${top.part.tier}, ${stockLabel(top.part)})`,
           { target: partBrief(target), alternatives: candidates.map(candidateBrief) }
         );
       } catch (e) {

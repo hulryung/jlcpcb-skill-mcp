@@ -52,7 +52,9 @@ export function registerEstimateAssemblyCost(server: McpServer, deps: ToolDeps):
           const needed = board_qty * qty_per_board;
           const unit = unitPriceAtQty(part, needed);
           const warnings: string[] = [];
-          if (part.stock < needed) {
+          if (part.stockUnknown) {
+            warnings.push("stock unknown — confirm availability on JLCPCB");
+          } else if (part.stock < needed) {
             warnings.push(`stock ${part.stock} below needed ${needed}`);
           }
           if (part.tier === "extended") warnings.push("+$3 loading fee (extended)");
@@ -84,6 +86,7 @@ export function registerEstimateAssemblyCost(server: McpServer, deps: ToolDeps):
             mfr: part.mfr,
             tier: part.tier,
             stock: part.stock,
+            ...(part.stockUnknown ? { stockUnknown: true } : {}),
             qtyPerBoard: qty_per_board,
             needed,
             unitPriceAtQty: unit,

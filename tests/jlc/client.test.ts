@@ -549,3 +549,44 @@ describe("retry and timeout behavior", () => {
     expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("JlcClient with unreported stock (upstream drift)", () => {
+  const row = (lcsc: number, extra: Record<string, unknown>) => ({
+    lcsc,
+    mfr: `M${lcsc}`,
+    description: "",
+    price1: 0.001,
+    resistance: 10000,
+    tolerance_fraction: 0.01,
+    package: "0603",
+    is_basic: false,
+    is_preferred: false,
+    ...extra,
+  });
+
+  it("keeps a basic part with null stock inside the limit cut", async () => {
+    const rows = [
+      row(1, { stock: 900 }),
+      row(2, { stock: 800 }),
+      row(3, { stock: 700 }),
+      row(25804, { stock: null, in_stock: false, is_basic: true }),
+      row(4, { stock: null, in_stock: false }),
+    ];
+    const { client: c } = client({ "/resistors/list.json": () => jsonResponse({ resistors: rows }) });
+    const parts = await c.searchResistors({ ohms: 10000, package: "0603", limit: 2 });
+    expect(parts.map((p) => p.lcsc)).toEqual(["C25804", "C1"]);
+    expect(parts[0].stockUnknown).toBe(true);
+  });
+
+  it("getPart parses range-string price breaks", async () => {
+    const data = {
+      components: [
+        { lcsc: 6186, mfr: "AMS1117-3.3", package: "SOT-223", stock: 634063, price: "1-49:0.2094,50-:0.1633", is_basic: true },
+      ],
+    };
+    const { client: c } = client({ "/components/list.json": () => jsonResponse(data) });
+    const part = await c.getPart("C6186");
+    expect(part?.unitPrice).toBe(0.2094);
+    expect(part?.priceBreaks).toHaveLength(2);
+  });
+});

@@ -127,7 +127,7 @@ Files: `src/engine/rank.ts`, `src/engine/suggest.ts`, `src/engine/cost.ts`,
 // rank.ts
 export function unitPriceAtQty(part: Part, qty: number): number | null  // walk priceBreaks; fallback unitPrice
 export function rankCandidates(line: BomLine, parts: Part[], opts: SuggestOptions): Candidate[]
-// Hard filters (drop): stock <= 0; package mismatch when line.package is known
+// Hard filters (drop): stock <= 0 (unless part.stockUnknown — unreported stock is kept with a warning and no stock score); package mismatch when line.package is known
 //   (case-insensitive; allow part.package aliases "0603"=="R0603"); spec mismatch:
 //   resistance must equal parsed ohms (±0.5%), capacitance equal ±5% or standard E-series neighbor,
 //   tolerance stricter-or-equal when line specifies one.

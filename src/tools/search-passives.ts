@@ -8,7 +8,7 @@ import {
   errorMessage,
   formatFarads,
   formatOhms,
-  formatStock,
+  stockLabel,
   ok,
   partBrief,
   type ToolDeps,
@@ -92,7 +92,7 @@ function passivesResult(
   }
   const top = parts[0];
   return ok(
-    `${parts.length} ${kind}${parts.length === 1 ? "" : "s"} found for ${where} — top: ${top.lcsc} (${top.tier}, ${formatStock(top.stock)} stock)`,
+    `${parts.length} ${kind}${parts.length === 1 ? "" : "s"} found for ${where} — top: ${top.lcsc} (${top.tier}, ${stockLabel(top)})`,
     { kind, value, parsed, parts: parts.map(partBrief) }
   );
 }

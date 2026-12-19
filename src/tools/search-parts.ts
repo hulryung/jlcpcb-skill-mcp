@@ -4,7 +4,7 @@ import {
   clampLimit,
   err,
   errorMessage,
-  formatStock,
+  stockLabel,
   ok,
   partBrief,
   plural,
@@ -60,7 +60,7 @@ export function registerSearchParts(server: McpServer, deps: ToolDeps): void {
         }
         const top = parts[0];
         return ok(
-          `${plural(parts.length, "part")} found for '${query}' — top: ${top.lcsc} (${top.tier}, ${formatStock(top.stock)} stock)`,
+          `${plural(parts.length, "part")} found for '${query}' — top: ${top.lcsc} (${top.tier}, ${stockLabel(top)})`,
           { query, parts: parts.map(partBrief) }
         );
       } catch (e) {

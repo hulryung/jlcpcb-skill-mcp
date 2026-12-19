@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { err, errorMessage, formatStock, formatUsd, ok, type ToolDeps } from "./common.js";
+import { err, errorMessage, stockLabel, formatUsd, ok, type ToolDeps } from "./common.js";
 
 export function registerGetPart(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
@@ -22,7 +22,7 @@ export function registerGetPart(server: McpServer, deps: ToolDeps): void {
         const desc =
           part.description.length > 90 ? `${part.description.slice(0, 87)}...` : part.description;
         return ok(
-          `${part.lcsc} — ${part.mfr} [${part.package}] (${part.tier}, ${formatStock(part.stock)} stock, ${formatUsd(part.unitPrice)} @ qty 1): ${desc}`,
+          `${part.lcsc} — ${part.mfr} [${part.package}] (${part.tier}, ${stockLabel(part)}, ${formatUsd(part.unitPrice)} @ qty 1): ${desc}`,
           part
         );
       } catch (e) {

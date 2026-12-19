@@ -71,6 +71,11 @@ export function plural(n: number, word: string): string {
 }
 
 /** 37000000 → "37M", 152000 → "152k", 9800 → "9.8k", 500 → "500". */
+/** Stock for one-line summaries: "37M stock", or "stock unknown" when unreported. */
+export function stockLabel(p: Part): string {
+  return p.stockUnknown ? "stock unknown" : `${formatStock(p.stock)} stock`;
+}
+
 export function formatStock(stock: number): string {
   const scale = (n: number): string =>
     n >= 10 ? String(Math.round(n)) : String(Math.round(n * 10) / 10);
@@ -113,6 +118,7 @@ export function partBrief(p: Part) {
     package: p.package,
     tier: p.tier,
     stock: p.stock,
+    ...(p.stockUnknown ? { stockUnknown: true } : {}),
     unitPrice: p.unitPrice,
     productUrl: p.productUrl,
   };

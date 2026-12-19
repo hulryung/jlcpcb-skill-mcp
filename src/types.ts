@@ -35,6 +35,11 @@ export interface Part {
   category?: string;
   subcategory?: string;
   stock: number;
+  /**
+   * True when the data source reported no stock figure at all (null/missing).
+   * `stock` is 0 in that case, but it means "unknown", NOT "out of stock".
+   */
+  stockUnknown?: boolean;
   tier: PartTier;
   /** Sorted ascending by qFrom. May be empty if source only gave one price. */
   priceBreaks: PriceBreak[];

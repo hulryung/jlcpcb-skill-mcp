@@ -21131,6 +21131,8 @@ function parsePriceBreaks(price) {
     if (text === "") return [];
     const asNumber = Number(text);
     if (Number.isFinite(asNumber)) return parsePriceBreaks(asNumber);
+    const ranged = parseRangeString(text);
+    if (ranged !== null) return ranged;
     try {
       return parsePriceBreaks(JSON.parse(text));
     } catch {
@@ -21153,6 +21155,18 @@ function parsePriceBreaks(price) {
     return breaks;
   }
   return [];
+}
+function parseRangeString(text) {
+  const breaks = [];
+  for (const chunk of text.split(",")) {
+    const m = /^\s*(\d+)\s*-\s*(\d*)\s*:\s*(\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)\s*$/.exec(chunk);
+    if (!m) return null;
+    const qFrom = Math.max(1, Number(m[1]));
+    const qTo = m[2] === "" ? null : Number(m[2]);
+    breaks.push({ qFrom, qTo, price: Number(m[3]) });
+  }
+  breaks.sort((a, b) => a.qFrom - b.qFrom);
+  return breaks;
 }
 function asRecord(raw, what) {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
@@ -21187,6 +21201,10 @@ function toStock(v) {
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
+function isStockUnknown(v) {
+  if (v == null || v === "") return true;
+  return !Number.isFinite(typeof v === "number" ? v : Number(v));
+}
 function optString(v) {
   return typeof v === "string" && v !== "" ? v : void 0;
 }
@@ -21209,6 +21227,7 @@ function basePart(r) {
     unitPrice: priceBreaks.length > 0 ? priceBreaks[0].price : null,
     productUrl: `https://jlcpcb.com/partdetail/C${lcscId}`
   };
+  if (isStockUnknown(r.stock)) part.stockUnknown = true;
   const category = optString(r.category);
   const subcategory = optString(r.subcategory);
   if (category !== void 0) part.category = category;
@@ -21260,8 +21279,15 @@ function tierMatches(partTier, wanted) {
   if (wanted === void 0 || wanted === "extended") return true;
   return partTier === "basic" || partTier === "preferred";
 }
+function stockSortKey(p) {
+  if (p.stockUnknown && p.tier !== "extended") return Number.POSITIVE_INFINITY;
+  return p.stock;
+}
 function byStockDesc(a, b) {
-  return b.stock - a.stock;
+  const ka = stockSortKey(a);
+  const kb = stockSortKey(b);
+  if (ka === kb) return 0;
+  return kb > ka ? 1 : -1;
 }
 function approxEquals(actual, expected, relTol) {
   return Math.abs(actual - expected) <= relTol * Math.abs(expected);
@@ -21520,7 +21546,7 @@ function findExact(rows, id, normalize = normalizeComponent) {
 function mergeParts(existing, incoming) {
   if (!existing) return incoming;
   const [rich, poor] = incoming.priceBreaks.length >= existing.priceBreaks.length ? [incoming, existing] : [existing, incoming];
-  return {
+  const merged = {
     ...rich,
     description: rich.description || poor.description,
     category: rich.category ?? poor.category,
@@ -21528,6 +21554,9 @@ function mergeParts(existing, incoming) {
     attributes: rich.attributes ?? poor.attributes,
     stock: Math.max(rich.stock, poor.stock)
   };
+  if (rich.stockUnknown && poor.stockUnknown) merged.stockUnknown = true;
+  else delete merged.stockUnknown;
+  return merged;
 }
 function formatOhms(ohms) {
   if (ohms >= 1e6) return trimNum(ohms / 1e6) + "M";
@@ -22767,6 +22796,9 @@ function clampLimit2(value, fallback) {
 function plural(n, word) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
+function stockLabel(p) {
+  return p.stockUnknown ? "stock unknown" : `${formatStock(p.stock)} stock`;
+}
 function formatStock(stock) {
   const scale = (n) => n >= 10 ? String(Math.round(n)) : String(Math.round(n * 10) / 10);
   if (stock >= 1e6) return `${scale(stock / 1e6)}M`;
@@ -22799,6 +22831,7 @@ function partBrief(p) {
     package: p.package,
     tier: p.tier,
     stock: p.stock,
+    ...p.stockUnknown ? { stockUnknown: true } : {},
     unitPrice: p.unitPrice,
     productUrl: p.productUrl
   };
@@ -22942,7 +22975,7 @@ function registerSearchParts(server, deps) {
         }
         const top = parts[0];
         return ok(
-          `${plural(parts.length, "part")} found for '${query}' \u2014 top: ${top.lcsc} (${top.tier}, ${formatStock(top.stock)} stock)`,
+          `${plural(parts.length, "part")} found for '${query}' \u2014 top: ${top.lcsc} (${top.tier}, ${stockLabel(top)})`,
           { query, parts: parts.map(partBrief) }
         );
       } catch (e) {
@@ -23017,7 +23050,7 @@ function passivesResult(kind, value, normalized, pkg, parsed, parts) {
   }
   const top = parts[0];
   return ok(
-    `${parts.length} ${kind}${parts.length === 1 ? "" : "s"} found for ${where} \u2014 top: ${top.lcsc} (${top.tier}, ${formatStock(top.stock)} stock)`,
+    `${parts.length} ${kind}${parts.length === 1 ? "" : "s"} found for ${where} \u2014 top: ${top.lcsc} (${top.tier}, ${stockLabel(top)})`,
     { kind, value, parsed, parts: parts.map(partBrief) }
   );
 }
@@ -23041,7 +23074,7 @@ function registerGetPart(server, deps) {
         }
         const desc = part.description.length > 90 ? `${part.description.slice(0, 87)}...` : part.description;
         return ok(
-          `${part.lcsc} \u2014 ${part.mfr} [${part.package}] (${part.tier}, ${formatStock(part.stock)} stock, ${formatUsd(part.unitPrice)} @ qty 1): ${desc}`,
+          `${part.lcsc} \u2014 ${part.mfr} [${part.package}] (${part.tier}, ${stockLabel(part)}, ${formatUsd(part.unitPrice)} @ qty 1): ${desc}`,
           part
         );
       } catch (e) {
@@ -23164,6 +23197,7 @@ function normalizePackage(pkg) {
   const m = /^[RCL](\d{4,5})$/.exec(p);
   return m ? m[1] : p;
 }
+var STOCK_UNKNOWN_WARNING = "stock unknown \u2014 data source reported no stock figure; confirm availability on JLCPCB before ordering";
 var STRICT_PACKAGE_CLASSES = /* @__PURE__ */ new Set([
   "resistor",
   "capacitor",
@@ -23183,7 +23217,7 @@ function comparePackages(linePkg, partPkg, cls) {
 function applyHardFilters(line, part) {
   const dropReasons = [];
   const warnings = [];
-  if (part.stock <= 0) dropReasons.push("out of stock");
+  if (part.stock <= 0 && !part.stockUnknown) dropReasons.push("out of stock");
   if (line.package) {
     if (!part.package || part.package.trim() === "") {
       warnings.push("package unverified \u2014 part package unknown");
@@ -23267,11 +23301,15 @@ function buildCandidate(part, line, opts, extraWarnings, priceScore) {
   const reasons = [tierReason(part.tier)];
   const warnings = [...extraWarnings];
   let score = tierWeight(part.tier);
-  score += Math.min(Math.max(part.stock, 0) / stockTarget, 1) * WEIGHT_STOCK_ADEQUACY_MAX;
-  if (part.stock > stockTarget) {
-    score += Math.min(WEIGHT_STOCK_DEPTH_MAX, Math.log10(part.stock / stockTarget) * 5);
+  if (part.stockUnknown) {
+    warnings.push(STOCK_UNKNOWN_WARNING);
+  } else {
+    score += Math.min(Math.max(part.stock, 0) / stockTarget, 1) * WEIGHT_STOCK_ADEQUACY_MAX;
+    if (part.stock > stockTarget) {
+      score += Math.min(WEIGHT_STOCK_DEPTH_MAX, Math.log10(part.stock / stockTarget) * 5);
+    }
+    reasons.push(`${formatStock2(part.stock)} in stock`);
   }
-  reasons.push(`${formatStock2(part.stock)} in stock`);
   if (part.stock > 0 && part.stock < stockTarget) {
     warnings.push(
       `stock risk: ${part.stock} available vs ${stockTarget} wanted (${purchaseQty} needed \xD7 ${opts.stockMultiple}\xD7 buffer)`
@@ -23601,6 +23639,12 @@ async function suggestForBom(lines, searcher, opts) {
     );
   }
   notes.push(...consolidationHints(suggestions));
+  const unknownStock = suggestions.filter((s) => s.chosen?.part.stockUnknown);
+  if (unknownStock.length > 0) {
+    notes.push(
+      `stock unknown for ${unknownStock.map(describeLine).join(", ")} \u2014 the data source reported no stock figure; confirm availability on JLCPCB before ordering`
+    );
+  }
   const review = suggestions.filter((s) => s.status === "needs_review");
   if (review.length > 0) notes.push(`needs review: ${review.map(describeLine).join(", ")}`);
   const noMatch = suggestions.filter((s) => s.status === "no_match");
@@ -23691,7 +23735,7 @@ function registerFindAlternatives(server, deps) {
         }
         const top = candidates[0];
         return ok(
-          `${plural(candidates.length, "alternative")} found for ${target.lcsc} (${target.mfr}) \u2014 top: ${top.part.lcsc} (${top.part.tier}, ${formatStock(top.part.stock)} stock)`,
+          `${plural(candidates.length, "alternative")} found for ${target.lcsc} (${target.mfr}) \u2014 top: ${top.part.lcsc} (${top.part.tier}, ${stockLabel(top.part)})`,
           { target: partBrief(target), alternatives: candidates.map(candidateBrief) }
         );
       } catch (e) {
@@ -24009,7 +24053,9 @@ function registerEstimateAssemblyCost(server, deps) {
           const needed = board_qty * qty_per_board;
           const unit = unitPriceAtQty(part, needed);
           const warnings = [];
-          if (part.stock < needed) {
+          if (part.stockUnknown) {
+            warnings.push("stock unknown \u2014 confirm availability on JLCPCB");
+          } else if (part.stock < needed) {
             warnings.push(`stock ${part.stock} below needed ${needed}`);
           }
           if (part.tier === "extended") warnings.push("+$3 loading fee (extended)");
@@ -24041,6 +24087,7 @@ function registerEstimateAssemblyCost(server, deps) {
             mfr: part.mfr,
             tier: part.tier,
             stock: part.stock,
+            ...part.stockUnknown ? { stockUnknown: true } : {},
             qtyPerBoard: qty_per_board,
             needed,
             unitPriceAtQty: unit,

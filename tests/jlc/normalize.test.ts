@@ -200,3 +200,46 @@ describe("normalizeCapacitor", () => {
     expect(part.description).toBe("");
   });
 });
+
+// Upstream drift seen live on 2026-12-19: compact range price strings, and
+// null stock on rows the source has no stock figure for (incl. basic parts).
+describe("upstream drift: range price strings and unreported stock", () => {
+  it("parses the compact 'from-to:price' range string", () => {
+    const breaks = parsePriceBreaks(
+      "1-49:0.2094,50-149:0.1633,150-499:0.1407,500-2499:0.1205,2500-4999:0.1151,5000-:0.1117",
+    );
+    expect(breaks).toHaveLength(6);
+    expect(breaks[0]).toEqual({ qFrom: 1, qTo: 49, price: 0.2094 });
+    expect(breaks[5]).toEqual({ qFrom: 5000, qTo: null, price: 0.1117 });
+  });
+
+  it("still returns [] for text that is neither a number, a range string, nor JSON", () => {
+    expect(parsePriceBreaks("1-49:abc")).toEqual([]);
+    expect(parsePriceBreaks("cheap")).toEqual([]);
+  });
+
+  it("marks null/missing stock as unknown rather than zero", () => {
+    const row = {
+      lcsc: 25804,
+      mfr: "0603WAF1002T5E",
+      stock: null,
+      price1: 0.0012,
+      in_stock: false,
+      resistance: 10000,
+      package: "0603",
+      is_basic: true,
+      is_preferred: false,
+    };
+    const part = normalizeResistor(row);
+    expect(part.stock).toBe(0);
+    expect(part.stockUnknown).toBe(true);
+    expect(part.tier).toBe("basic");
+    const { stock: _dropped, ...noStock } = row;
+    expect(normalizeResistor(noStock).stockUnknown).toBe(true);
+  });
+
+  it("does not mark a reported stock (including a real 0) as unknown", () => {
+    expect(normalizeComponent({ lcsc: 1, stock: 0 }).stockUnknown).toBeUndefined();
+    expect(normalizeComponent({ lcsc: 1, stock: 500 }).stockUnknown).toBeUndefined();
+  });
+});
