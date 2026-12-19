@@ -246,3 +246,139 @@ describe("CLI rendering", () => {
     expect(splitToolText("plain error")).toEqual({ summary: "plain error", data: undefined });
   });
 });
+
+describe("structured output (MCP outputSchema)", () => {
+  it("declares an output schema on every tool", async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+    expect(tools.length).toBe(8);
+    for (const t of tools) expect(t.outputSchema, t.name).toMatchObject({ type: "object" });
+  });
+
+  it("returns the same data as structuredContent and in the text block", async () => {
+    const client = await connect();
+    // The SDK client validates structuredContent against the declared schema.
+    const res = await client.callTool({
+      name: "suggest_bom_parts",
+      arguments: { bom_lines: [{ value: "10k", package: "0603", qty_per_board: 2 }], board_qty: 5 },
+    });
+    expect(res.isError).toBeFalsy();
+    const text = (res.content as Array<{ text: string }>)[0].text;
+    const { data } = splitToolText(text);
+    expect(res.structuredContent).toEqual(data);
+    expect((res.structuredContent as any).cost.boardQty).toBe(5);
+  });
+
+  it("validates search and passive results too", async () => {
+    const client = await connect();
+    for (const [name, args] of [
+      ["search_parts", { query: "anything" }],
+      ["search_passives", { kind: "resistor", value: "10k" }],
+    ] as const) {
+      const res = await client.callTool({ name, arguments: args });
+      expect(res.isError, name).toBeFalsy();
+      expect(res.structuredContent, name).toBeDefined();
+    }
+  });
+
+  it("can be switched off for clients that would read the result twice", async () => {
+    process.env.JLCPCB_STRUCTURED_OUTPUT = "0";
+    cleanups.push(async () => {
+      delete process.env.JLCPCB_STRUCTURED_OUTPUT;
+    });
+    const client = await connect();
+    const { tools } = await client.listTools();
+    expect(tools.every((t) => t.outputSchema === undefined)).toBe(true);
+    const res = await client.callTool({ name: "search_parts", arguments: { query: "x" } });
+    expect(res.structuredContent).toBeUndefined();
+  });
+});
+
+describe("KiCad 10 design variants", () => {
+  const fixture = path.resolve("tests/fixtures/kicad/kicad10-variant.kicad_sch");
+
+  it("lists the variants and reads the base design by default", async () => {
+    const client = await connect();
+    const res = await client.callTool({ name: "analyze_kicad", arguments: { path: fixture } });
+    const d = res.structuredContent as any;
+    expect(d.variants).toEqual(["Lite"]);
+    expect(d.variant).toBeUndefined();
+    const r1 = d.lines.find((l: any) => l.references.includes("R1"));
+    expect(r1.value).toBe("10k");
+    expect(r1.references).toEqual(["R1", "R2"]);
+  });
+
+  it("applies a variant's DNP and field overrides, as KiCad's own BOM export does", async () => {
+    const client = await connect();
+    const res = await client.callTool({ name: "analyze_kicad", arguments: { path: fixture, variant: "lite" } });
+    const d = res.structuredContent as any;
+    expect(d.variant).toBe("Lite");
+    const r1 = d.lines.find((l: any) => l.references.includes("R1"));
+    expect(r1).toMatchObject({ references: ["R1"], value: "22k", dnp: true });
+    expect(d.lines.find((l: any) => l.references.includes("R2"))).toMatchObject({ value: "10k", dnp: false });
+  });
+
+  it("names the available variants when asked for one that does not exist", async () => {
+    const client = await connect();
+    const res = await client.callTool({ name: "suggest_bom_parts", arguments: { path: fixture, variant: "Pro" } });
+    expect(res.isError).toBe(true);
+    expect((res.content as Array<{ text: string }>)[0].text).toContain("Available: Lite");
+  });
+});
+
+describe("terminal rendering", () => {
+  const md = [
+    "## Suggested BOM (20 boards)",
+    "",
+    "| Refs | Qty | Value | Tier | Stock | Unit | Status |",
+    "|---|---|---|---|---|---|---|",
+    "| R1 R2 | 2 | 10k | basic | unknown | $0.0012 | matched |",
+    "| U1 | 1 | ESP32-C3 | extended | 4,932 | $1.58 | needs_review |",
+    "",
+    "- **U1** needs `review`",
+  ].join("\n");
+
+  it("aligns tables in columns and right-aligns numbers", async () => {
+    const { toTerminal } = await import("../../src/cli/render.js");
+    const lines = toTerminal(md).split("\n");
+    expect(lines[0]).toBe("Suggested BOM (20 boards)");
+    expect(lines[2]).toMatch(/^Refs\s+Qty\s+Value\s+Tier\s+Stock\s+Unit\s+Status/);
+    expect(lines[3]).toMatch(/^─+(\s+─+)+$/);
+    expect(lines[4]).toBe("R1 R2    2  10k       basic     unknown  $0.0012  matched");
+    expect(lines[5]).toBe("U1       1  ESP32-C3  extended    4,932    $1.58  needs_review");
+    expect(lines[7]).toBe("• U1 needs review");
+    expect(toTerminal(md)).not.toContain("\u001b[");
+  });
+
+  it("colours tiers and statuses only when asked", async () => {
+    const { toTerminal } = await import("../../src/cli/render.js");
+    const out = toTerminal(md, { color: true });
+    expect(out).toContain("\u001b[32mbasic");
+    expect(out).toContain("\u001b[33mneeds_review");
+  });
+
+  it("shrinks the widest column to fit a narrow window", async () => {
+    const { toTerminal } = await import("../../src/cli/render.js");
+    const wide = `| LCSC | Description |\n|---|---|\n| C1 | ${"long text ".repeat(20)} |`;
+    for (const line of toTerminal(wide, { width: 60 }).split("\n")) expect(line.length).toBeLessThanOrEqual(60);
+  });
+
+  it("renders an import result as a table with warnings and next steps", () => {
+    const out = renderMarkdown("import_part_to_kicad", {
+      engine: { version: "0.12.0", path: "/x" },
+      library: { base_path: "/board/libs/lcsc" },
+      results: [
+        { lcsc: "C1", success: true, status: "imported", symbol: "S", footprint: "F", model_3d: { step: "a", wrl: "b" }, validation: "Distinct numbers: 2 pins, 2 pads" },
+        { lcsc: "C2", success: true, status: "already_present", existing: { symbol: true, footprint: true, model_3d: true } },
+        { lcsc: "C3", success: false, status: "failed", error: "no data", warnings: ["Pins without pads: 3"] },
+      ],
+      nextSteps: ["Reopen the project in KiCad."],
+    });
+    expect(out).toContain("| C1 |  | imported | S | F | STEP + WRL | 2 pins, 2 pads |");
+    expect(out).toContain("| C2 |  | already_present | kept | kept | kept |  |");
+    expect(out).toContain("**C3** failed: no data");
+    expect(out).toContain("**C3** Pins without pads: 3");
+    expect(out).toContain("Engine: kicad-lcsc-manager 0.12.0");
+    expect(out).toContain("- Reopen the project in KiCad.");
+  });
+});

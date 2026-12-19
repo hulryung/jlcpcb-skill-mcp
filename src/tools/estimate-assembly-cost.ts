@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { out } from "./schemas.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Candidate, LineSuggestion, Part } from "../types.js";
 import { estimateCost, unitPriceAtQty } from "../engine/index.js";
@@ -27,6 +28,7 @@ export function registerEstimateAssemblyCost(server: McpServer, deps: ToolDeps):
           .describe("The chosen parts to cost"),
         board_qty: z.number().int().positive().describe("Number of boards to assemble"),
       },
+      ...out("estimateAssemblyCost"),
       annotations: READ_ONLY_REMOTE,
     },
     async ({ parts, board_qty }) => {

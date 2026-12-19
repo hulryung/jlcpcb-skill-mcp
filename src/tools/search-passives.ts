@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { out } from "./schemas.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ParsedValue } from "../types.js";
 import { parseValue } from "../kicad/index.js";
@@ -35,6 +36,7 @@ export function registerSearchPassives(server: McpServer, deps: ToolDeps): void 
           .describe('Chip package filter, e.g. "0402", "0603", "0805", "1206"'),
         limit: z.number().int().optional().describe("Max results, clamped to 1-50 (default 10)"),
       },
+      ...out("searchPassives"),
       annotations: READ_ONLY_REMOTE,
     },
     async ({ kind, value, package: pkg, limit }) => {

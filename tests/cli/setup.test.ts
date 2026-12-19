@@ -303,3 +303,49 @@ describe("planLaunch", () => {
     }
   });
 });
+
+describe("tools whose config moved in 2026", () => {
+  it("registers Antigravity in its own mcp_config.json, not Gemini CLI's settings.json", () => {
+    expect(findClient("agy")?.id).toBe("antigravity");
+    runSetup(opts({ clients: [client("antigravity")] }), e);
+    const file = path.join(e.home, ".gemini", "config", "mcp_config.json");
+    expect(read(file).mcpServers["jlcpcb-parts"]).toEqual({ command: "/usr/bin/node", args: ["/opt/jlc/index.mjs"] });
+    expect(existsSync(path.join(e.home, ".gemini", "config", "skills", "jlcpcb-parts", "SKILL.md"))).toBe(true);
+    expect(existsSync(path.join(e.home, ".gemini", "settings.json"))).toBe(false);
+  });
+
+  it("shares Antigravity servers with a workspace from .agents/", () => {
+    runSetup(opts({ clients: [client("antigravity")], scope: "project" }), e);
+    expect(read(path.join(e.cwd, ".agents", "mcp_config.json")).mcpServers["jlcpcb-parts"]).toBeDefined();
+    expect(existsSync(path.join(e.cwd, ".agents", "skills", "jlcpcb-parts", "SKILL.md"))).toBe(true);
+  });
+
+  it("writes the Cline CLI settings file and honours CLINE_MCP_SETTINGS_PATH", () => {
+    runSetup(opts({ clients: [client("cline")] }), e);
+    const file = path.join(e.home, ".cline", "data", "settings", "cline_mcp_settings.json");
+    expect(read(file).mcpServers["jlcpcb-parts"].command).toBe("/usr/bin/node");
+    expect(existsSync(path.join(e.home, ".cline", "skills", "jlcpcb-parts", "SKILL.md"))).toBe(true);
+
+    const custom = path.join(root, "custom.json");
+    runSetup(opts({ clients: [client("cline")], skill: false }), { ...e, env: { CLINE_MCP_SETTINGS_PATH: custom } });
+    expect(read(custom).mcpServers["jlcpcb-parts"]).toBeDefined();
+  });
+
+  it("gives Zed the skill even though its MCP entry stays manual", () => {
+    const actions = runSetup(opts({ clients: [client("zed")] }), e);
+    expect(actions.map((a) => [a.kind, a.status])).toEqual([
+      ["mcp", "manual"],
+      ["skill", "written"],
+    ]);
+    expect(existsSync(path.join(e.home, ".agents", "skills", "jlcpcb-parts", "SKILL.md"))).toBe(true);
+  });
+
+  it("detects Antigravity and Cline from their own folders", () => {
+    mkdirSync(path.join(e.home, ".gemini", "config"), { recursive: true });
+    mkdirSync(path.join(e.home, ".cline"), { recursive: true });
+    const ids = detectClients(e).map((c) => c.id);
+    expect(ids).toContain("antigravity");
+    expect(ids).toContain("cline");
+    expect(ids).toContain("gemini");
+  });
+});

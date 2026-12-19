@@ -128,7 +128,10 @@ Component-type guidance:
 
 1. **`analyze_kicad`** — pass the `.kicad_sch` or BOM `.csv` path. Review the
    grouped BOM lines: check quantities look sane, note DNP lines and any
-   pre-assigned LCSC fields.
+   pre-assigned LCSC fields. If the result lists `variants` (KiCad 10 design
+   variants), ask which build the user is ordering and pass that name as
+   `variant` here and to `suggest_bom_parts` — a variant changes which parts
+   are fitted and can change values. Without it you cost the base design.
 2. **`suggest_bom_parts`** — pass the same `path` (or explicit `bom_lines`)
    plus `board_qty` (ask the user; default 10). Optionally `stock_multiple`
    (default 5) and `max_candidates` (default 5). The default output is compact
@@ -166,10 +169,20 @@ Component-type guidance:
    `libs/lcsc/` libraries, and registers them in the sym/fp-lib-table so they
    appear in the choosers — the user just reopens the project. Pass a whole
    accepted BOM's LCSC list to import everything at once; pass `include` to
-   limit to e.g. symbol+footprint. Requires the kicad-lcsc-manager engine and
-   python3; if it reports the engine is missing, point the user to install it.
-   Do NOT import a `needs_review` IC/connector before its MPN + footprint are
-   confirmed.
+   limit to e.g. symbol+footprint. Read each result:
+   - `status: "imported"` — new files written. `"already_present"` — the
+     library already had them and they were **kept**, including any edits the
+     user made; only pass `overwrite: true` when the user asks to replace them.
+   - `validation` / `warnings` — the engine compares pin and pad numbers and
+     reports parts with no 3D model. Relay every warning ("Pins without pads:
+     …") — it means the symbol and footprint may not match.
+   - `nextSteps` — repeat them (reopen the project, or restart KiCad when it
+     says so).
+   Needs a project with a `.kicad_pro` file, the kicad-lcsc-manager plugin
+   (0.11 or newer, installed from KiCad's Plugin and Content Manager) and a
+   Python 3 — KiCad's own is used when none is on PATH. If it reports the
+   engine is missing, point the user to install the plugin. Do NOT import a
+   `needs_review` IC/connector before its MPN + footprint are confirmed.
 
 ## 5. Output format
 

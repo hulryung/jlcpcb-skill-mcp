@@ -102,8 +102,8 @@ function codexHome(e: SetupEnv): string {
 }
 
 /**
- * Project scope: Codex, Cursor, Gemini CLI, OpenCode and Devin all read the
- * cross-tool `.agents/skills` folder, so a repo carries one copy, not five.
+ * Project scope: Codex, Cursor, Gemini CLI, Antigravity, OpenCode, Devin and
+ * Zed all read the cross-tool `.agents/skills` folder, so a repo carries one copy, not five.
  */
 function agentsSkills(e: SetupEnv): string {
   return j(e.cwd, ".agents", "skills");
@@ -157,7 +157,10 @@ export const CLIENTS: ClientDef[] = [
   },
   {
     id: "vscode",
-    label: "VS Code (.vscode/mcp.json)",
+    // The Local harness that reads .vscode/mcp.json is deprecated (removal
+    // announced for February 2027); the Copilot harness reads .mcp.json and
+    // ~/.copilot/mcp-config.json, which the `copilot` client writes.
+    label: "VS Code legacy workspace file (.vscode/mcp.json)",
     mcp: (scope, e) => (scope === "project" ? { file: j(e.cwd, ".vscode", "mcp.json"), format: "vscode" } : null),
     skills: (scope, e) => (scope === "project" ? j(e.cwd, ".github", "skills") : null),
     detect: () => null,
@@ -179,6 +182,19 @@ export const CLIENTS: ClientDef[] = [
     detect: (e) => j(e.home, ".gemini"),
   },
   {
+    id: "antigravity",
+    label: "Google Antigravity (agy CLI, app, IDE)",
+    // Antigravity keeps servers in its own mcp_config.json, not in the
+    // settings.json Gemini CLI used; a workspace shares them from .agents/.
+    mcp: (scope, e) => ({
+      file:
+        scope === "user" ? j(e.home, ".gemini", "config", "mcp_config.json") : j(e.cwd, ".agents", "mcp_config.json"),
+      format: "mcpServers",
+    }),
+    skills: (scope, e) => (scope === "user" ? j(e.home, ".gemini", "config", "skills") : agentsSkills(e)),
+    detect: (e) => j(e.home, ".gemini", "config"),
+  },
+  {
     id: "opencode",
     label: "OpenCode",
     mcp: (scope, e) => ({
@@ -190,7 +206,7 @@ export const CLIENTS: ClientDef[] = [
   },
   {
     id: "windsurf",
-    label: "Windsurf",
+    label: "Windsurf (now Devin Desktop; legacy config file)",
     mcp: (scope, e) =>
       scope === "user" ? { file: j(e.home, ".codeium", "windsurf", "mcp_config.json"), format: "mcpServers" } : null,
     skills: (scope, e) => (scope === "project" ? j(e.cwd, ".windsurf", "skills") : null),
@@ -218,19 +234,31 @@ export const CLIENTS: ClientDef[] = [
   },
   {
     id: "cline",
-    label: "Cline",
-    mcp: () => null,
-    skills: () => null,
-    detect: () => null,
-    manual: (_scope, launch) =>
-      'Open the Cline panel → MCP Servers → "Configure MCP Servers" and merge this into cline_mcp_settings.json:\n' +
-      jsonSnippet(launch),
+    label: "Cline (CLI; the VS Code extension reads the same skills)",
+    // The Cline CLI keeps a plain settings file; the VS Code extension has no
+    // documented file, so it gets the snippet to paste.
+    mcp: (scope, e) =>
+      scope === "user"
+        ? {
+            file: e.env.CLINE_MCP_SETTINGS_PATH ?? j(e.home, ".cline", "data", "settings", "cline_mcp_settings.json"),
+            format: "mcpServers",
+          }
+        : null,
+    skills: (scope, e) => j(scope === "user" ? e.home : e.cwd, ".cline", "skills"),
+    detect: (e) => j(e.home, ".cline"),
+    manual: (scope, launch) =>
+      scope === "project"
+        ? "Cline has no project-level MCP file; rerun with --scope user. In the VS Code extension: " +
+          'MCP Servers → "Configure MCP Servers" and merge:\n' +
+          jsonSnippet(launch)
+        : null,
   },
   {
     id: "zed",
     label: "Zed",
     mcp: () => null,
-    skills: () => null,
+    // The Zed Agent loads skills from the cross-tool .agents/skills folders only.
+    skills: (scope, e) => j(scope === "user" ? e.home : e.cwd, ".agents", "skills"),
     detect: () => null,
     manual: (_scope, launch) =>
       "Add this to Zed's settings.json (it allows comments, so it is not edited automatically):\n" +
@@ -245,7 +273,9 @@ export function findClient(id: string): ClientDef | undefined {
     "copilot-cli": "copilot",
     "github-copilot": "copilot",
     code: "vscode",
-    antigravity: "gemini",
+    agy: "antigravity",
+    "gemini-cli": "gemini",
+    "devin-desktop": "devin",
     desktop: "claude-desktop",
   };
   return CLIENTS.find((c) => c.id === (alias[key] ?? key));

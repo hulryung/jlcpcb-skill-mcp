@@ -1,6 +1,7 @@
 {
   "name": "jlcpcb-tools",
   "owner": { "name": "dkkang" },
+  "description": "JLCPCB/LCSC part selection for KiCad projects: an MCP server and an agent skill.",
   "plugins": [
     {
       "name": "jlcpcb-parts",

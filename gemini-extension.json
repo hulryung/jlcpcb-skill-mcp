@@ -1,6 +1,6 @@
 {
   "name": "jlcpcb-parts",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "JLCPCB/LCSC part search and cost-aware BOM suggestion for KiCad projects: MCP tools plus the part-selection skill.",
   "mcpServers": {
     "jlcpcb-parts": {

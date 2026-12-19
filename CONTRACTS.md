@@ -83,8 +83,11 @@ export type SExpr = string | SExpr[]
 export function parseSExpr(text: string): SExpr[]
 
 // schematic.ts
-/** Extract placed symbols from .kicad_sch text (KiCad 6/7/8/9 format). */
-export function parseSchematic(text: string): KicadComponent[]
+/** Extract placed symbols from .kicad_sch text (KiCad 6 to 10 format).
+ *  opts.variant applies a KiCad 10 design variant (dnp, in_bom, field overrides; never Reference). */
+export function parseSchematic(text: string, opts?: { variant?: string }): KicadComponent[]
+/** Names of the KiCad 10 design variants defined in the text (empty for older files). */
+export function listVariants(text: string): string[]
 /** Sheetfile names of top-level (sheet ...) nodes — used by tools/common.ts to follow hierarchy. */
 export function listSheetFiles(text: string): string[]
 // - skip power symbols (lib_id "power:*") and symbols with "#" refs (#PWR, #FLG)
@@ -188,6 +191,37 @@ Tools (names exact):
 | `analyze_kicad` | `path` str (.kicad_sch, BOM .csv, .kicad_pro or project dir) | resolve path (src/paths.ts), read file, parse, groupBom → BOM lines table |
 | `suggest_bom_parts` | `path?` str OR `bom_lines?` array of {value, package?, qty?, class?}, `board_qty?` int (default 10), `stock_multiple?`, `max_candidates?`, `detail?` enum compact/full (default compact) | full suggestForBom + estimateCost; compact = chosen part + ≤2 trimmed alternatives per line |
 | `estimate_assembly_cost` | `parts` array of {lcsc, qty_per_board}, `board_qty` | getPart each → CostBreakdown |
+
+`analyze_kicad` and `suggest_bom_parts` also take `variant?` (a KiCad 10
+design variant name, matched case-insensitively) and report the `variants` a
+schematic defines. An unknown variant, or a variant on a CSV, is an error
+that lists what is available.
+
+Added in 0.4.0:
+
+- **Structured output.** Every tool declares an `outputSchema`
+  (`src/tools/schemas.ts`, zod, passthrough) and `ok()` returns the same
+  object as `structuredContent` next to the text block. The text contract
+  (summary line, blank line, fenced compact JSON) is unchanged.
+  `JLCPCB_STRUCTURED_OUTPUT=0` drops both the schema and `structuredContent`.
+  A new field in a tool's result needs no schema change; removing or
+  retyping a declared field does.
+- **Import driver.** `import_part_to_kicad` runs `scripts/kicad_import.py`
+  with a Python found by `findPython()` (`JLCPCB_PYTHON`, `python3`,
+  `python`, `py -3`, then KiCad's bundled interpreter). The driver loads the
+  kicad-lcsc-manager engine (0.11.0 or newer) from an explicit path,
+  `KICAD_LCSC_MANAGER`, a sibling checkout, or KiCad's PCM plugin folder, and
+  prints one JSON object: `{ok, engine{version,path,layout}, project,
+  library, results[]}`; `--check` prints only `{ok, engine, python}`. Each
+  result has `lcsc, success, status (imported | replaced | already_present |
+  failed), symbol, footprint, model_3d, warnings, notifications, validation,
+  restart_required, error`. Without `--overwrite` only missing pieces are
+  written. The project must contain a `.kicad_pro`. `tests/import-driver.test.ts`
+  exercises the driver against a fake engine.
+- **Terminal output.** On a TTY the CLI renders the tool's Markdown through
+  `toTerminal()` (`src/cli/render.ts`) and abbreviates the home directory to
+  `~`. Piped output and `JLCPCB_PLAIN=1` keep plain Markdown; `--json` is
+  never touched.
 
 Cross-client rules (added in 0.3.0):
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseBomCsv } from "../../src/kicad/bom.js";
-import { listSheetFiles, parseSchematic } from "../../src/kicad/schematic.js";
+import { listSheetFiles, listVariants, parseSchematic } from "../../src/kicad/schematic.js";
 
 /** Minimal one-symbol schematic with extra (property ...) lines injected. */
 function schWithSymbol(extraProps: string): string {
@@ -222,5 +222,42 @@ describe("parseSchematic — errors", () => {
 
   it("throws on malformed s-expressions", () => {
     expect(() => parseSchematic("(kicad_sch (symbol")).toThrow(/parse error/i);
+  });
+});
+
+describe("parseSchematic — KiCad 10", () => {
+  const text = readFileSync("tests/fixtures/kicad/kicad10-variant.kicad_sch", "utf8");
+
+  it("reads a schematic saved by KiCad 10 the same as the KiCad 8 original", () => {
+    const original = parseSchematic(readFileSync("examples/esp32c3-sensor/esp32c3-sensor.kicad_sch", "utf8"));
+    const strip = (cs: ReturnType<typeof parseSchematic>) =>
+      cs.map((c) => ({ reference: c.reference, value: c.value, footprint: c.footprint, lcsc: c.lcsc, dnp: c.dnp }));
+    expect(strip(parseSchematic(text))).toEqual(strip(original));
+  });
+
+  it("lists design variants and ignores them unless asked", () => {
+    expect(listVariants(text)).toEqual(["Lite"]);
+    expect(parseSchematic(text).find((c) => c.reference === "R1")).toMatchObject({ value: "10k", dnp: false });
+  });
+
+  const sym = (extra: string) => `(kicad_sch (version 20260306) (generator "eeschema")
+    (symbol (lib_id "Device:R") (in_bom yes) (dnp no)
+      (property "Reference" "R9") (property "Value" "1k") (property "LCSC" "C1")
+      (instances (project "p" (path "/a" (reference "R9") (unit 1) ${extra})))))`;
+
+  it("applies a variant's fields, DNP and in-BOM flags", () => {
+    const t = sym(`(variant (name "A") (dnp yes) (field (name "Value") (value "2k")) (field (name "LCSC") (value "C2")))
+                   (variant (name "B") (in_bom no))`);
+    expect(listVariants(t)).toEqual(["A", "B"]);
+    expect(parseSchematic(t, { variant: "a" })[0]).toMatchObject({ reference: "R9", value: "2k", lcsc: "C2", dnp: true });
+    expect(parseSchematic(t, { variant: "B" })).toEqual([]);
+    expect(parseSchematic(t, { variant: "missing" })[0]).toMatchObject({ value: "1k", dnp: false });
+  });
+
+  it("lets a variant put a part back that the base design leaves out", () => {
+    const t = sym(`(variant (name "Full") (dnp no) (in_bom yes))`)
+      .replace("(in_bom yes) (dnp no)", "(in_bom no) (dnp yes)");
+    expect(parseSchematic(t)).toEqual([]);
+    expect(parseSchematic(t, { variant: "Full" })[0]).toMatchObject({ reference: "R9", dnp: false });
   });
 });

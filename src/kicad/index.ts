@@ -6,7 +6,8 @@ import { parseSchematic } from "./schematic.js";
 
 export { parseSExpr } from "./sexpr.js";
 export type { SExpr } from "./sexpr.js";
-export { parseSchematic, listSheetFiles } from "./schematic.js";
+export { parseSchematic, listSheetFiles, listVariants } from "./schematic.js";
+export type { ParseOptions } from "./schematic.js";
 export { parseBomCsv, groupBom } from "./bom.js";
 export { classifyComponent, parseValue, packageFromFootprint } from "./value.js";
 

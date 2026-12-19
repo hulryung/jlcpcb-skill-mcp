@@ -36,6 +36,15 @@ npm run demo          # live end-to-end run against the real parts API
 - **Versions move together.** `src/version.ts`, `package.json`,
   `.claude-plugin/plugin.json` and `gemini-extension.json` carry the same
   version; `tests/version.test.ts` enforces it.
+- **Client config locations go stale.** `src/cli/setup.ts` encodes where each
+  AI tool keeps its MCP servers and skills. Check the tool's current
+  documentation before changing an entry, keep the README tables in step,
+  and add a case to `tests/cli/setup.test.ts`.
+- **Docs media are generated.** Demos are VHS tapes in `docs/*.tape`
+  (`vhs docs/demo.tape`; they expect `jlcpcb-parts` on `PATH` and a sample
+  board in `~/jlc-demo/esp32c3-sensor`, e.g. a copy of
+  `tests/fixtures/kicad/kicad10-variant.kicad_sch` plus an empty
+  `.kicad_pro`). Diagrams come from `scripts/make-diagrams.py`.
 - **stdout is the MCP protocol** in server mode. Diagnostics go to stderr.
 - **Never assume the working directory.** MCP clients start the server from
   the project, from `$HOME` or from `/`. Resolve user paths through

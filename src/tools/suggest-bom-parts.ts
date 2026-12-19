@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { out } from "./schemas.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { BomLine, ComponentClass, LineStatus, SuggestOptions } from "../types.js";
 import { DEFAULT_SUGGEST_OPTIONS, suggestForBom } from "../engine/index.js";
@@ -36,7 +37,7 @@ export function registerSuggestBomParts(server: McpServer, deps: ToolDeps): void
     {
       title: "Suggest JLCPCB parts for a BOM",
       description:
-        "Suggest concrete JLCPCB parts for a whole BOM with assembly-cost awareness. Input EITHER 'path' (a .kicad_sch schematic or KiCad BOM .csv) OR 'bom_lines' (inline rows) — exactly one. Each line gets ranked candidates with reasons/warnings and a status: matched, needs_review (verify manually — e.g. IC matched only by fuzzy text), no_match, preassigned (schematic already carries an LCSC number), or skipped_dnp. Also returns a cost breakdown: component cost at price breaks plus one-time $3 loading fee per unique extended-tier part (basic and preferred parts are fee-free). Ranking prefers basic tier, deep stock vs. needed qty (board_qty × qty × stock_multiple), and lower price.",
+        "Suggest concrete JLCPCB parts for a whole BOM with assembly-cost awareness. Input EITHER 'path' (a .kicad_sch schematic, KiCad 6-10, or KiCad BOM .csv) OR 'bom_lines' (inline rows) — exactly one. Each line gets ranked candidates with reasons/warnings and a status: matched, needs_review (verify manually — e.g. IC matched only by fuzzy text), no_match, preassigned (schematic already carries an LCSC number), or skipped_dnp. Also returns a cost breakdown: component cost at price breaks plus one-time $3 loading fee per unique extended-tier part (basic and preferred parts are fee-free). Ranking prefers basic tier, deep stock vs. needed qty (board_qty × qty × stock_multiple), and lower price.",
       inputSchema: {
         path: z
           .string()
@@ -49,6 +50,12 @@ export function registerSuggestBomParts(server: McpServer, deps: ToolDeps): void
           .min(1)
           .optional()
           .describe("Inline BOM lines (mutually exclusive with path)"),
+        variant: z
+          .string()
+          .optional()
+          .describe(
+            "KiCad 10 design variant to cost (its per-part DNP, in-BOM and field overrides), with path only. Omit for the base design.",
+          ),
         board_qty: z
           .number()
           .int()
@@ -76,9 +83,10 @@ export function registerSuggestBomParts(server: McpServer, deps: ToolDeps): void
             'Output size. "compact" (default): the chosen part in full plus up to 2 trimmed alternatives per line — fits large BOMs in one response. "full": every ranked candidate with reasons and warnings (large; use for a few lines, or call find_alternatives on the lines you care about).'
           ),
       },
+      ...out("suggestBomParts"),
       annotations: READ_ONLY_REMOTE,
     },
-    async ({ path: inputPath, bom_lines, board_qty, stock_multiple, max_candidates, detail }) => {
+    async ({ path: inputPath, bom_lines, variant, board_qty, stock_multiple, max_candidates, detail }) => {
       if ((inputPath && bom_lines) || (!inputPath && !bom_lines)) {
         return err(
           "Provide exactly one of 'path' (KiCad schematic or BOM CSV) or 'bom_lines' (inline rows)."
@@ -88,12 +96,20 @@ export function registerSuggestBomParts(server: McpServer, deps: ToolDeps): void
       let lines: BomLine[];
       let file: string | undefined;
       let fileWarnings: string[] = [];
+      let variantInfo: { variant?: string; variants?: string[] } = {};
       if (inputPath) {
-        const loaded = await loadBomLinesFromFile(inputPath, clientRoots(server));
+        const loaded = await loadBomLinesFromFile(inputPath, clientRoots(server), variant);
         if (!loaded.ok) return err(loaded.message);
         lines = loaded.lines;
         file = loaded.file;
-        fileWarnings = loaded.warnings;
+        fileWarnings = [...loaded.warnings];
+        if (loaded.variant) {
+          variantInfo = { variant: loaded.variant };
+          fileWarnings.push(`variant ${loaded.variant}`);
+        } else if (loaded.variants.length > 0) {
+          variantInfo = { variants: loaded.variants };
+          fileWarnings.push(`base design; variants available: ${loaded.variants.join(", ")}`);
+        }
       } else {
         lines = (bom_lines ?? []).map(inlineRowToBomLine);
       }
@@ -124,6 +140,7 @@ export function registerSuggestBomParts(server: McpServer, deps: ToolDeps): void
           (fileWarnings.length > 0 ? ` — ${fileWarnings.join("; ")}` : "");
         return ok(summary, {
           file,
+          ...variantInfo,
           boardQty: opts.boardQty,
           lines:
             detail === "full"

@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { BomLine, Candidate, ComponentClass, KicadComponent, LineSuggestion, Part } from "../types.js";
 import type { PartSearcher } from "../engine/index.js";
-import { groupBom, listSheetFiles, parseBomCsv, parseSchematic } from "../kicad/index.js";
+import { groupBom, listSheetFiles, listVariants, parseBomCsv, parseSchematic } from "../kicad/index.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { fileURLToPath } from "node:url";
 import { pickSchematic, resolveExisting, type BasesProvider } from "../paths.js";
@@ -76,11 +76,27 @@ export const COMPONENT_CLASSES = [
 // Result formatting
 // ---------------------------------------------------------------------------
 
-/** One text block: human summary line, blank line, fenced compact JSON. */
-export function ok(summary: string, data: unknown): CallToolResult {
+/**
+ * Structured output is on unless JLCPCB_STRUCTURED_OUTPUT=0. A client that
+ * shows both the text block and the structured result spends the tokens
+ * twice; that switch restores text-only results.
+ */
+export function structuredOutputEnabled(): boolean {
+  const v = (process.env.JLCPCB_STRUCTURED_OUTPUT ?? "").trim().toLowerCase();
+  return !["0", "false", "off", "no"].includes(v);
+}
+
+/**
+ * One text block (human summary line, blank line, fenced compact JSON) plus
+ * the same data as `structuredContent` for clients that validate it against
+ * the tool's outputSchema. The JSON round-trip drops undefined fields, as
+ * the text form always did.
+ */
+export function ok(summary: string, data: object): CallToolResult {
   const json = JSON.stringify(data);
   return {
     content: [{ type: "text", text: `${summary}\n\n\`\`\`json\n${json}\n\`\`\`` }],
+    ...(structuredOutputEnabled() ? { structuredContent: JSON.parse(json) as Record<string, unknown> } : {}),
   };
 }
 
@@ -254,7 +270,17 @@ export function suggestionBrief(s: LineSuggestion) {
 // ---------------------------------------------------------------------------
 
 export type LoadResult =
-  | { ok: true; file: string; components: KicadComponent[]; lines: BomLine[]; warnings: string[] }
+  | {
+      ok: true;
+      file: string;
+      components: KicadComponent[];
+      lines: BomLine[];
+      warnings: string[];
+      /** KiCad 10 design variants the schematic defines (empty for CSV and older files). */
+      variants: string[];
+      /** The variant that was applied, spelled as the schematic spells it. */
+      variant?: string;
+    }
   | { ok: false; message: string };
 
 /**
@@ -267,8 +293,20 @@ async function loadSchematicComponents(
   rootAbs: string,
   rootText: string,
   warnings: string[],
+  variants: string[],
+  variant?: string,
 ): Promise<KicadComponent[]> {
-  const components = parseSchematic(rootText);
+  const noteVariants = (text: string): void => {
+    try {
+      for (const v of listVariants(text)) {
+        if (!variants.some((n) => n.toLowerCase() === v.toLowerCase())) variants.push(v);
+      }
+    } catch {
+      // variant listing is best-effort
+    }
+  };
+  const components = parseSchematic(rootText, { variant });
+  noteVariants(rootText);
   const visited = new Set<string>([rootAbs]);
   let followed = 0;
   let repeated = false;
@@ -295,7 +333,8 @@ async function loadSchematicComponents(
         continue;
       }
       try {
-        components.push(...parseSchematic(sheetText));
+        components.push(...parseSchematic(sheetText, { variant }));
+        noteVariants(sheetText);
       } catch (e) {
         warnings.push(`could not parse sheet ${name} — skipped (${errorMessage(e)})`);
         continue;
@@ -314,6 +353,7 @@ async function loadSchematicComponents(
 export async function loadBomLinesFromFile(
   inputPath: string,
   bases?: BasesProvider,
+  variant?: string,
 ): Promise<LoadResult> {
   const found = await resolveExisting(inputPath, bases);
   if (!found.ok) return found;
@@ -345,11 +385,29 @@ export async function loadBomLinesFromFile(
   }
   try {
     const warnings: string[] = [];
+    const variants: string[] = [];
+    const wanted = variant?.trim() || undefined;
+    if (wanted && isCsv) {
+      return { ok: false, message: "variant applies to schematics only — export the BOM CSV for that variant from KiCad instead." };
+    }
     const components = isSch
-      ? await loadSchematicComponents(abs, text, warnings)
+      ? await loadSchematicComponents(abs, text, warnings, variants, wanted)
       : parseBomCsv(text);
+    let applied: string | undefined;
+    if (wanted) {
+      applied = variants.find((v) => v.toLowerCase() === wanted.toLowerCase());
+      if (!applied) {
+        return {
+          ok: false,
+          message:
+            variants.length > 0
+              ? `Design variant "${wanted}" not found in ${path.basename(abs)}. Available: ${variants.join(", ")}.`
+              : `${path.basename(abs)} defines no design variants (a KiCad 10 feature) — omit variant.`,
+        };
+      }
+    }
     const lines = groupBom(components);
-    return { ok: true, file: abs, components, lines, warnings };
+    return { ok: true, file: abs, components, lines, warnings, variants, ...(applied ? { variant: applied } : {}) };
   } catch (e) {
     return { ok: false, message: `Failed to parse ${path.basename(abs)}: ${errorMessage(e)}` };
   }

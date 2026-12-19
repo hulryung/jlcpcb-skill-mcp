@@ -1,23 +1,30 @@
-# VHS tape — renders docs/demo.gif and docs/demo.mp4
-# Re-render with: vhs docs/demo.tape   (run from repo root)
+# VHS tape — renders docs/demo.gif and docs/demo.mp4: a whole BOM picked from the shell.
+# Re-render from the repo root with: vhs docs/demo.tape
+# Needs `jlcpcb-parts` on PATH (a two-line shell script that runs
+# `node dist-plugin/index.mjs "$@"`) and a board in ~/jlc-demo/esp32c3-sensor
+# (copy examples/esp32c3-sensor there). The data is live, so figures differ per run.
 Output docs/demo.gif
 Output docs/demo.mp4
 
 Set Shell bash
-Set FontSize 13
-Set Width 1300
-Set Height 1000
-Set Padding 16
-Set TypingSpeed 35ms
+Set FontSize 16
+Set Width 1500
+Set Height 1080
+Set Padding 24
+Set TypingSpeed 40ms
+Set Theme "Catppuccin Mocha"
+Set WindowBar Colorful
 
-Type "# jlcpcb-skill-mcp — KiCad BOM -> JLCPCB parts, with assembly cost in mind"
+Hide
+Type "cd ~/jlc-demo/esp32c3-sensor && clear"
 Enter
-Sleep 1.5s
+Show
 
-Type "npm run demo -- examples/esp32c3-sensor/esp32c3-sensor.kicad_sch --qty 20"
+Type "# A KiCad schematic in, a costed JLCPCB BOM out"
 Enter
-Sleep 14s
-
-Type "# passives land on basic-tier parts (no loading fee); uncertain matches are flagged needs_review"
+Sleep 1.2s
+Type "jlcpcb-parts suggest . --qty 20"
+Sleep 600ms
 Enter
-Sleep 5s
+Sleep 12s
+Sleep 9s

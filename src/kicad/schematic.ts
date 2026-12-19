@@ -1,5 +1,5 @@
 /**
- * Extract placed symbol instances from .kicad_sch text (KiCad 6/7/8/9).
+ * Extract placed symbol instances from .kicad_sch text (KiCad 6 to 10).
  * Only top-level (symbol ...) children of (kicad_sch ...) are instances;
  * (symbol ...) nodes inside (lib_symbols ...) are library definitions.
  */
@@ -60,8 +60,37 @@ function isDnpPropertyValue(v: string): boolean {
   return t !== "" && !["no", "false", "0"].includes(t);
 }
 
-function readSymbolInstance(node: SExpr[]): KicadComponent | null {
+export interface ParseOptions {
+  /**
+   * A KiCad 10 design variant to apply. A variant overrides, per symbol
+   * instance, the DNP and in-BOM flags and any field (Value, LCSC, ...).
+   * Matched case-insensitively; unknown names leave the base design.
+   */
+  variant?: string;
+}
+
+/**
+ * The `(variant (name "X") ...)` lists of a placed symbol. KiCad 10 keeps
+ * them per instance: (instances (project "p" (path "/…" (variant …)))).
+ */
+function variantNodes(node: SExpr[]): SExpr[][] {
+  const out: SExpr[][] = [];
+  for (const instances of childLists(node, "instances")) {
+    for (const project of childLists(instances, "project")) {
+      for (const p of childLists(project, "path")) out.push(...childLists(p, "variant"));
+    }
+  }
+  return out;
+}
+
+function findVariant(node: SExpr[], name: string): SExpr[] | undefined {
+  const want = name.trim().toLowerCase();
+  return variantNodes(node).find((v) => (atomAt(childList(v, "name"), 1) ?? "").trim().toLowerCase() === want);
+}
+
+function readSymbolInstance(node: SExpr[], opts: ParseOptions = {}): KicadComponent | null {
   const libId = atomAt(childList(node, "lib_id"), 1) ?? "";
+  const variant = opts.variant ? findVariant(node, opts.variant) : undefined;
 
   const properties: Record<string, string> = {};
   for (const prop of childLists(node, "property")) {
@@ -69,13 +98,22 @@ function readSymbolInstance(node: SExpr[]): KicadComponent | null {
     const value = typeof prop[2] === "string" ? prop[2] : "";
     if (name !== undefined) properties[name] = value;
   }
+  if (variant) {
+    for (const field of childLists(variant, "field")) {
+      const name = atomAt(childList(field, "name"), 1);
+      const value = atomAt(childList(field, "value"), 1);
+      // The reference designator identifies the part; a variant cannot rename it.
+      if (name !== undefined && value !== undefined && name !== "Reference") properties[name] = value;
+    }
+  }
 
   const reference = properties["Reference"] ?? "";
   if (!reference || reference.startsWith("#")) return null; // #PWR, #FLG…
   if (libId.toLowerCase().startsWith("power:")) return null;
-  if (atomAt(childList(node, "in_bom"), 1) === "no") return null;
+  const inBom = (variant && atomAt(childList(variant, "in_bom"), 1)) ?? atomAt(childList(node, "in_bom"), 1);
+  if (inBom === "no") return null;
 
-  let dnp = atomAt(childList(node, "dnp"), 1) === "yes";
+  let dnp = ((variant && atomAt(childList(variant, "dnp"), 1)) ?? atomAt(childList(node, "dnp"), 1)) === "yes";
   for (const [name, value] of Object.entries(properties)) {
     if (name.trim().toLowerCase() === "dnp" && isDnpPropertyValue(value)) dnp = true;
   }
@@ -104,13 +142,13 @@ function schematicRoot(text: string): SExpr[] {
 }
 
 /** Extract placed symbols from .kicad_sch text. Multi-unit parts collapse to one entry. */
-export function parseSchematic(text: string): KicadComponent[] {
+export function parseSchematic(text: string, opts: ParseOptions = {}): KicadComponent[] {
   const root = schematicRoot(text);
 
   const byRef = new Map<string, KicadComponent>();
   for (const node of root) {
     if (!isList(node) || node[0] !== "symbol") continue;
-    const comp = readSymbolInstance(node);
+    const comp = readSymbolInstance(node, opts);
     if (!comp) continue;
     const existing = byRef.get(comp.reference);
     if (existing) {
@@ -154,4 +192,18 @@ export function listSheetFiles(text: string): string[] {
     }
   }
   return files;
+}
+
+/** Names of the KiCad 10 design variants a schematic sheet defines, in file order. */
+export function listVariants(text: string): string[] {
+  const root = schematicRoot(text);
+  const names: string[] = [];
+  for (const node of root) {
+    if (!isList(node) || node[0] !== "symbol") continue;
+    for (const v of variantNodes(node)) {
+      const name = atomAt(childList(v, "name"), 1)?.trim();
+      if (name && !names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
+    }
+  }
+  return names;
 }

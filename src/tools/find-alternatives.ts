@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { out } from "./schemas.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { BomLine, ComponentClass, ParsedValue, Part } from "../types.js";
 import { DEFAULT_SUGGEST_OPTIONS, rankCandidates } from "../engine/index.js";
@@ -32,6 +33,7 @@ export function registerFindAlternatives(server: McpServer, deps: ToolDeps): voi
           .optional()
           .describe("Max alternatives to return, clamped to 1-50 (default 5)"),
       },
+      ...out("findAlternatives"),
       annotations: READ_ONLY_REMOTE,
     },
     async ({ lcsc, limit }) => {

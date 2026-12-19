@@ -241,10 +241,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj, path8) {
+function getElementAtPath(obj2, path8) {
   if (!path8)
-    return obj;
-  return path8.reduce((acc, key) => acc?.[key], obj);
+    return obj2;
+  return path8.reduce((acc, key) => acc?.[key], obj2);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -545,8 +545,8 @@ function issue(...args) {
   }
   return { ...iss };
 }
-function cleanEnum(obj) {
-  return Object.entries(obj).filter(([k, _]) => {
+function cleanEnum(obj2) {
+  return Object.entries(obj2).filter(([k, _]) => {
     return Number.isNaN(Number.parseInt(k, 10));
   }).map((el) => el[1]);
 }
@@ -4219,11 +4219,11 @@ function _catch(innerType, catchValue) {
     catchValue: typeof catchValue === "function" ? catchValue : () => catchValue
   });
 }
-function pipe(in_, out) {
+function pipe(in_, out2) {
   return new ZodPipe({
     type: "pipe",
     in: in_,
-    out
+    out: out2
     // ...util.normalizeParams(params),
   });
 }
@@ -6339,26 +6339,26 @@ var init_util2 = __esm({
       }
       util2.assertNever = assertNever2;
       util2.arrayToEnum = (items) => {
-        const obj = {};
+        const obj2 = {};
         for (const item of items) {
-          obj[item] = item;
+          obj2[item] = item;
         }
-        return obj;
+        return obj2;
       };
-      util2.getValidEnumValues = (obj) => {
-        const validKeys = util2.objectKeys(obj).filter((k) => typeof obj[obj[k]] !== "number");
+      util2.getValidEnumValues = (obj2) => {
+        const validKeys = util2.objectKeys(obj2).filter((k) => typeof obj2[obj2[k]] !== "number");
         const filtered = {};
         for (const k of validKeys) {
-          filtered[k] = obj[k];
+          filtered[k] = obj2[k];
         }
         return util2.objectValues(filtered);
       };
-      util2.objectValues = (obj) => {
-        return util2.objectKeys(obj).map(function(e) {
-          return obj[e];
+      util2.objectValues = (obj2) => {
+        return util2.objectKeys(obj2).map(function(e) {
+          return obj2[e];
         });
       };
-      util2.objectKeys = typeof Object.keys === "function" ? (obj) => Object.keys(obj) : (object3) => {
+      util2.objectKeys = typeof Object.keys === "function" ? (obj2) => Object.keys(obj2) : (object3) => {
         const keys = [];
         for (const key in object3) {
           if (Object.prototype.hasOwnProperty.call(object3, key)) {
@@ -6484,8 +6484,8 @@ var init_ZodError = __esm({
       "not_multiple_of",
       "not_finite"
     ]);
-    quotelessJson = (obj) => {
-      const json = JSON.stringify(obj, null, 2);
+    quotelessJson = (obj2) => {
+      const json = JSON.stringify(obj2, null, 2);
       return json.replace(/"([^"]+)":/g, "$1:");
     };
     ZodError2 = class _ZodError extends Error {
@@ -14155,12 +14155,12 @@ var require_codegen = __commonJS({
       }
       // `for-in` statement.
       // With option `ownProperties` replaced with a `for-of` loop for object keys
-      forIn(nameOrPrefix, obj, forBody, varKind = this.opts.es5 ? scope_1.varKinds.var : scope_1.varKinds.const) {
+      forIn(nameOrPrefix, obj2, forBody, varKind = this.opts.es5 ? scope_1.varKinds.var : scope_1.varKinds.const) {
         if (this.opts.ownProperties) {
-          return this.forOf(nameOrPrefix, (0, code_1._)`Object.keys(${obj})`, forBody);
+          return this.forOf(nameOrPrefix, (0, code_1._)`Object.keys(${obj2})`, forBody);
         }
         const name = this._scope.toName(nameOrPrefix);
-        return this._for(new ForIter("in", varKind, name, obj), () => forBody(name));
+        return this._for(new ForIter("in", varKind, name, obj2), () => forBody(name));
       }
       // end `for` loop
       endFor() {
@@ -15980,11 +15980,11 @@ var require_validate = __commonJS({
         if (!this.allErrors)
           this.gen.if(cond);
       }
-      setParams(obj, assign) {
+      setParams(obj2, assign) {
         if (assign)
-          Object.assign(this.params, obj);
+          Object.assign(this.params, obj2);
         else
-          this.params = obj;
+          this.params = obj2;
       }
       block$data(valid, codeBlock, $dataValid = codegen_1.nil) {
         this.gen.block(() => {
@@ -21409,20 +21409,20 @@ function resolveMaxToolInputElements(value) {
 function isZodTypeLike(value) {
   return value !== null && typeof value === "object" && "parse" in value && typeof value.parse === "function" && "safeParse" in value && typeof value.safeParse === "function";
 }
-function isZodSchemaInstance(obj) {
-  return "_def" in obj || "_zod" in obj || isZodTypeLike(obj);
+function isZodSchemaInstance(obj2) {
+  return "_def" in obj2 || "_zod" in obj2 || isZodTypeLike(obj2);
 }
-function isZodRawShapeCompat(obj) {
-  if (typeof obj !== "object" || obj === null) {
+function isZodRawShapeCompat(obj2) {
+  if (typeof obj2 !== "object" || obj2 === null) {
     return false;
   }
-  if (isZodSchemaInstance(obj)) {
+  if (isZodSchemaInstance(obj2)) {
     return false;
   }
-  if (Object.keys(obj).length === 0) {
+  if (Object.keys(obj2).length === 0) {
     return true;
   }
-  return Object.values(obj).some(isZodTypeLike);
+  return Object.values(obj2).some(isZodTypeLike);
 }
 function getZodSchemaObject(schema) {
   if (!schema) {
@@ -21552,8 +21552,8 @@ var init_mcp = __esm({
               title: tool.title,
               description: tool.description,
               inputSchema: (() => {
-                const obj = normalizeObjectSchema(tool.inputSchema);
-                return obj ? toJsonSchemaCompat(obj, {
+                const obj2 = normalizeObjectSchema(tool.inputSchema);
+                return obj2 ? toJsonSchemaCompat(obj2, {
                   strictUnions: true,
                   pipeStrategy: "input"
                 }) : EMPTY_OBJECT_JSON_SCHEMA;
@@ -21563,9 +21563,9 @@ var init_mcp = __esm({
               _meta: tool._meta
             };
             if (tool.outputSchema) {
-              const obj = normalizeObjectSchema(tool.outputSchema);
-              if (obj) {
-                toolDefinition.outputSchema = toJsonSchemaCompat(obj, {
+              const obj2 = normalizeObjectSchema(tool.outputSchema);
+              if (obj2) {
+                toolDefinition.outputSchema = toJsonSchemaCompat(obj2, {
                   strictUnions: true,
                   pipeStrategy: "output"
                 });
@@ -22295,22 +22295,22 @@ function asRecord(raw, what) {
   return raw;
 }
 function parseAttributes(raw) {
-  let obj = raw;
+  let obj2 = raw;
   if (typeof raw === "string") {
     if (raw.trim() === "") return void 0;
     try {
-      obj = JSON.parse(raw);
+      obj2 = JSON.parse(raw);
     } catch {
       return void 0;
     }
   }
-  if (typeof obj !== "object" || obj === null || Array.isArray(obj)) return void 0;
-  const out = {};
-  for (const [k, v] of Object.entries(obj)) {
+  if (typeof obj2 !== "object" || obj2 === null || Array.isArray(obj2)) return void 0;
+  const out2 = {};
+  for (const [k, v] of Object.entries(obj2)) {
     if (v == null) continue;
-    out[k] = typeof v === "string" ? v : String(v);
+    out2[k] = typeof v === "string" ? v : String(v);
   }
-  return Object.keys(out).length > 0 ? out : void 0;
+  return Object.keys(out2).length > 0 ? out2 : void 0;
 }
 function tierOf(r) {
   if (r.is_basic === true) return "basic";
@@ -22759,7 +22759,7 @@ function normalizeDbRow(row) {
   const category = str(row["First Category"]);
   const subcategory = str(row["Second Category"]);
   const description = str(row["Description"]);
-  const tier = str(row["Library Type"]) === "Basic" ? "basic" : "extended";
+  const tier2 = str(row["Library Type"]) === "Basic" ? "basic" : "extended";
   const priceBreaks = parseDbPriceBreaks(str(row["Price"]));
   const stockNum = Number(str(row["Stock"]));
   const attributes = extractAttributes({
@@ -22767,7 +22767,7 @@ function normalizeDbRow(row) {
     description,
     manufacturer: str(row["Manufacturer"]),
     datasheet: str(row["Datasheet"]),
-    tier
+    tier: tier2
   });
   const part = {
     lcsc: `C${lcscId}`,
@@ -22776,7 +22776,7 @@ function normalizeDbRow(row) {
     description,
     package: str(row["Package"]),
     stock: Number.isFinite(stockNum) && stockNum > 0 ? Math.floor(stockNum) : 0,
-    tier,
+    tier: tier2,
     priceBreaks,
     unitPrice: priceBreaks.length > 0 ? priceBreaks[0].price : null,
     productUrl: `https://jlcpcb.com/partdetail/C${lcscId}`
@@ -22865,18 +22865,18 @@ function resistanceVariants(ohms) {
 }
 function capacitanceVariants(farads) {
   if (farads === void 0) return [];
-  const out = [];
+  const out2 = [];
   if (farads >= 1e-6) {
     const uf = trimNum2(farads * 1e6);
-    out.push(`${uf}uF`, `${uf}\xB5F`);
+    out2.push(`${uf}uF`, `${uf}\xB5F`);
   } else if (farads >= 1e-9) {
-    out.push(`${trimNum2(farads * 1e9)}nF`);
+    out2.push(`${trimNum2(farads * 1e9)}nF`);
     const uf = trimNum2(farads * 1e6);
-    out.push(`${uf}uF`, `${uf}\xB5F`);
+    out2.push(`${uf}uF`, `${uf}\xB5F`);
   } else {
-    out.push(`${trimNum2(farads * 1e12)}pF`);
+    out2.push(`${trimNum2(farads * 1e12)}pF`);
   }
-  return out.filter(canTrigram);
+  return out2.filter(canTrigram);
 }
 function relEqual(a, b, tol) {
   return Math.abs(a - b) <= tol * Math.max(Math.abs(a), Math.abs(b)) + Number.EPSILON;
@@ -23045,7 +23045,7 @@ var init_db = __esm({
       searchResistorsSync(opts) {
         const limit = clampLimit(opts.limit);
         const parts = this.parametricFetch("Resistors", resistanceVariants(opts.ohms), opts.package, limit);
-        const out = [];
+        const out2 = [];
         for (const part of parts) {
           if (opts.ohms !== void 0) {
             const ohms = readResistance(part);
@@ -23055,15 +23055,15 @@ var init_db = __esm({
             const tolPct = readTolerancePct(part);
             if (tolPct !== void 0 && tolPct / 100 > opts.maxTolerance * (1 + 1e-9)) continue;
           }
-          out.push(part);
-          if (out.length >= limit) break;
+          out2.push(part);
+          if (out2.length >= limit) break;
         }
-        return out;
+        return out2;
       }
       searchCapacitorsSync(opts) {
         const limit = clampLimit(opts.limit);
         const parts = this.parametricFetch("Capacitors", capacitanceVariants(opts.farads), opts.package, limit);
-        const out = [];
+        const out2 = [];
         for (const part of parts) {
           if (opts.farads !== void 0) {
             const farads = readCapacitance(part);
@@ -23073,10 +23073,10 @@ var init_db = __esm({
             const rating = readVoltage(part);
             if (rating !== void 0 && rating < opts.minVoltage) continue;
           }
-          out.push(part);
-          if (out.length >= limit) break;
+          out2.push(part);
+          if (out2.length >= limit) break;
         }
-        return out;
+        return out2;
       }
       /**
        * Shared parametric query: category (FTS + exact pin) + optional value
@@ -23272,21 +23272,21 @@ function parseSExpr(text) {
   }
   function parseString() {
     pos++;
-    let out2 = "";
+    let out3 = "";
     while (pos < len) {
       const c = text[pos];
       if (c === '"') {
         pos++;
-        return out2;
+        return out3;
       }
       if (c === "\\") {
         pos++;
         if (pos >= len) fail2("unterminated escape in quoted string");
         const e = text[pos];
-        out2 += e === "n" ? "\n" : e === "t" ? "	" : e === "r" ? "\r" : e;
+        out3 += e === "n" ? "\n" : e === "t" ? "	" : e === "r" ? "\r" : e;
         pos++;
       } else {
-        out2 += c;
+        out3 += c;
         pos++;
       }
     }
@@ -23321,13 +23321,13 @@ function parseSExpr(text) {
     if (c === '"') return parseString();
     return parseAtom();
   }
-  const out = [];
+  const out2 = [];
   skipWs();
   while (pos < len) {
-    out.push(parseExpr());
+    out2.push(parseExpr());
     skipWs();
   }
-  return out;
+  return out2;
 }
 var init_sexpr = __esm({
   "src/kicad/sexpr.ts"() {
@@ -23366,19 +23366,41 @@ function isDnpPropertyValue(v) {
   const t = v.trim().toLowerCase();
   return t !== "" && !["no", "false", "0"].includes(t);
 }
-function readSymbolInstance(node) {
+function variantNodes(node) {
+  const out2 = [];
+  for (const instances of childLists(node, "instances")) {
+    for (const project of childLists(instances, "project")) {
+      for (const p of childLists(project, "path")) out2.push(...childLists(p, "variant"));
+    }
+  }
+  return out2;
+}
+function findVariant(node, name) {
+  const want = name.trim().toLowerCase();
+  return variantNodes(node).find((v) => (atomAt(childList(v, "name"), 1) ?? "").trim().toLowerCase() === want);
+}
+function readSymbolInstance(node, opts = {}) {
   const libId = atomAt(childList(node, "lib_id"), 1) ?? "";
+  const variant = opts.variant ? findVariant(node, opts.variant) : void 0;
   const properties = {};
   for (const prop of childLists(node, "property")) {
     const name = typeof prop[1] === "string" ? prop[1] : void 0;
     const value = typeof prop[2] === "string" ? prop[2] : "";
     if (name !== void 0) properties[name] = value;
   }
+  if (variant) {
+    for (const field of childLists(variant, "field")) {
+      const name = atomAt(childList(field, "name"), 1);
+      const value = atomAt(childList(field, "value"), 1);
+      if (name !== void 0 && value !== void 0 && name !== "Reference") properties[name] = value;
+    }
+  }
   const reference = properties["Reference"] ?? "";
   if (!reference || reference.startsWith("#")) return null;
   if (libId.toLowerCase().startsWith("power:")) return null;
-  if (atomAt(childList(node, "in_bom"), 1) === "no") return null;
-  let dnp = atomAt(childList(node, "dnp"), 1) === "yes";
+  const inBom = (variant && atomAt(childList(variant, "in_bom"), 1)) ?? atomAt(childList(node, "in_bom"), 1);
+  if (inBom === "no") return null;
+  let dnp = ((variant && atomAt(childList(variant, "dnp"), 1)) ?? atomAt(childList(node, "dnp"), 1)) === "yes";
   for (const [name, value] of Object.entries(properties)) {
     if (name.trim().toLowerCase() === "dnp" && isDnpPropertyValue(value)) dnp = true;
   }
@@ -23402,12 +23424,12 @@ function schematicRoot(text) {
   }
   return root;
 }
-function parseSchematic(text) {
+function parseSchematic(text, opts = {}) {
   const root = schematicRoot(text);
   const byRef = /* @__PURE__ */ new Map();
   for (const node of root) {
     if (!isList(node) || node[0] !== "symbol") continue;
-    const comp = readSymbolInstance(node);
+    const comp = readSymbolInstance(node, opts);
     if (!comp) continue;
     const existing = byRef.get(comp.reference);
     if (existing) {
@@ -23444,6 +23466,18 @@ function listSheetFiles(text) {
     }
   }
   return files;
+}
+function listVariants(text) {
+  const root = schematicRoot(text);
+  const names = [];
+  for (const node of root) {
+    if (!isList(node) || node[0] !== "symbol") continue;
+    for (const v of variantNodes(node)) {
+      const name = atomAt(childList(v, "name"), 1)?.trim();
+      if (name && !names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
+    }
+  }
+  return names;
 }
 var isList;
 var init_schematic = __esm({
@@ -23584,12 +23618,12 @@ function parseResistance(text) {
   }
   const ohms = explicitOhms ?? bareOhms;
   if (ohms === null) return null;
-  const out = {
+  const out2 = {
     kind: "resistance",
     ohms
   };
-  if (tolerancePct !== void 0) out.tolerancePct = tolerancePct;
-  return out;
+  if (tolerancePct !== void 0) out2.tolerancePct = tolerancePct;
+  return out2;
 }
 function capacitanceFarads(tok) {
   let m = tok.match(/^(\d+(?:\.\d+)?)([pnumµμ])?(f)?$/i);
@@ -23625,13 +23659,13 @@ function parseCapacitance(text) {
     if (farads === null) farads = capacitanceFarads(tok);
   }
   if (farads === null) return null;
-  const out = {
+  const out2 = {
     kind: "capacitance",
     farads
   };
-  if (voltage !== void 0) out.voltage = voltage;
-  if (dielectric !== void 0) out.dielectric = dielectric;
-  return out;
+  if (voltage !== void 0) out2.voltage = voltage;
+  if (dielectric !== void 0) out2.dielectric = dielectric;
+  return out2;
 }
 function inductanceHenries(tok) {
   let m = tok.match(/^(\d+(?:\.\d+)?)([pnumµμ])?(h)?$/i);
@@ -23817,7 +23851,7 @@ function parseBomCsv(text) {
   const fpIdx = findColumn(header, FOOTPRINT_HEADERS);
   const lcscIdx = findLcscColumn(header);
   const dnpIdx = findColumn(header, DNP_HEADERS);
-  const out = [];
+  const out2 = [];
   for (const row of rows.slice(1)) {
     const cell2 = (idx) => idx === void 0 ? "" : (row[idx] ?? "").trim();
     const refsCell = cell2(refIdx);
@@ -23842,10 +23876,10 @@ function parseBomCsv(text) {
       };
       if (footprint) comp.footprint = footprint;
       if (lcsc) comp.lcsc = lcsc;
-      out.push(comp);
+      out2.push(comp);
     }
   }
-  return out;
+  return out2;
 }
 function canonicalNumber(x) {
   return Number(x.toPrecision(6)).toString();
@@ -24038,16 +24072,20 @@ function clientRoots(server) {
   return async () => {
     if (!server.server.getClientCapabilities()?.roots) return [];
     const { roots } = await server.server.listRoots(void 0, { timeout: 3e3 });
-    const out = [];
+    const out2 = [];
     for (const r of roots) {
       if (!r.uri.startsWith("file://")) continue;
       try {
-        out.push(fileURLToPath2(r.uri));
+        out2.push(fileURLToPath2(r.uri));
       } catch {
       }
     }
-    return out;
+    return out2;
   };
+}
+function structuredOutputEnabled() {
+  const v = (process.env.JLCPCB_STRUCTURED_OUTPUT ?? "").trim().toLowerCase();
+  return !["0", "false", "off", "no"].includes(v);
 }
 function ok(summary, data) {
   const json = JSON.stringify(data);
@@ -24056,7 +24094,8 @@ function ok(summary, data) {
 
 \`\`\`json
 ${json}
-\`\`\`` }]
+\`\`\`` }],
+    ...structuredOutputEnabled() ? { structuredContent: JSON.parse(json) } : {}
   };
 }
 function err(message) {
@@ -24075,11 +24114,11 @@ function plural(n, word) {
 function stockLabel(p) {
   return p.stockUnknown ? "stock unknown" : `${formatStock(p.stock)} stock`;
 }
-function formatStock(stock2) {
+function formatStock(stock3) {
   const scale = (n) => n >= 10 ? String(Math.round(n)) : String(Math.round(n * 10) / 10);
-  if (stock2 >= 1e6) return `${scale(stock2 / 1e6)}M`;
-  if (stock2 >= 1e3) return `${scale(stock2 / 1e3)}k`;
-  return String(stock2);
+  if (stock3 >= 1e6) return `${scale(stock3 / 1e6)}M`;
+  if (stock3 >= 1e3) return `${scale(stock3 / 1e3)}k`;
+  return String(stock3);
 }
 function formatUsd(n) {
   if (n == null || !Number.isFinite(n)) return "$?";
@@ -24184,8 +24223,17 @@ function suggestionBrief(s) {
     notes: s.notes
   };
 }
-async function loadSchematicComponents(rootAbs, rootText, warnings) {
-  const components = parseSchematic(rootText);
+async function loadSchematicComponents(rootAbs, rootText, warnings, variants, variant) {
+  const noteVariants = (text) => {
+    try {
+      for (const v of listVariants(text)) {
+        if (!variants.some((n) => n.toLowerCase() === v.toLowerCase())) variants.push(v);
+      }
+    } catch {
+    }
+  };
+  const components = parseSchematic(rootText, { variant });
+  noteVariants(rootText);
   const visited = /* @__PURE__ */ new Set([rootAbs]);
   let followed = 0;
   let repeated = false;
@@ -24211,7 +24259,8 @@ async function loadSchematicComponents(rootAbs, rootText, warnings) {
         continue;
       }
       try {
-        components.push(...parseSchematic(sheetText));
+        components.push(...parseSchematic(sheetText, { variant }));
+        noteVariants(sheetText);
       } catch (e) {
         warnings.push(`could not parse sheet ${name} \u2014 skipped (${errorMessage(e)})`);
         continue;
@@ -24225,7 +24274,7 @@ async function loadSchematicComponents(rootAbs, rootText, warnings) {
   if (repeated) warnings.push("multi-instance sheets are counted once");
   return components;
 }
-async function loadBomLinesFromFile(inputPath, bases) {
+async function loadBomLinesFromFile(inputPath, bases, variant) {
   const found = await resolveExisting(inputPath, bases);
   if (!found.ok) return found;
   const picked = pickSchematic(found.path);
@@ -24252,9 +24301,24 @@ async function loadBomLinesFromFile(inputPath, bases) {
   }
   try {
     const warnings = [];
-    const components = isSch ? await loadSchematicComponents(abs, text, warnings) : parseBomCsv(text);
+    const variants = [];
+    const wanted = variant?.trim() || void 0;
+    if (wanted && isCsv) {
+      return { ok: false, message: "variant applies to schematics only \u2014 export the BOM CSV for that variant from KiCad instead." };
+    }
+    const components = isSch ? await loadSchematicComponents(abs, text, warnings, variants, wanted) : parseBomCsv(text);
+    let applied;
+    if (wanted) {
+      applied = variants.find((v) => v.toLowerCase() === wanted.toLowerCase());
+      if (!applied) {
+        return {
+          ok: false,
+          message: variants.length > 0 ? `Design variant "${wanted}" not found in ${path2.basename(abs)}. Available: ${variants.join(", ")}.` : `${path2.basename(abs)} defines no design variants (a KiCad 10 feature) \u2014 omit variant.`
+        };
+      }
+    }
     const lines = groupBom(components);
-    return { ok: true, file: abs, components, lines, warnings };
+    return { ok: true, file: abs, components, lines, warnings, variants, ...applied ? { variant: applied } : {} };
   } catch (e) {
     return { ok: false, message: `Failed to parse ${path2.basename(abs)}: ${errorMessage(e)}` };
   }
@@ -24286,6 +24350,136 @@ var init_common = __esm({
   }
 });
 
+// src/tools/schemas.ts
+function out(key) {
+  return structuredOutputEnabled() ? { outputSchema: OUT[key] } : {};
+}
+var obj, tier, usd, stock, stockUnknown, partBrief2, candidate, bomLine, cost, OUT;
+var init_schemas4 = __esm({
+  "src/tools/schemas.ts"() {
+    "use strict";
+    init_zod();
+    init_common();
+    obj = (shape) => external_exports.object(shape).passthrough();
+    tier = external_exports.enum(["basic", "preferred", "extended"]).describe("JLCPCB assembly tier; only extended carries the $3 loading fee");
+    usd = external_exports.number().nullable().describe("USD; null when the source gave no price");
+    stock = external_exports.number().describe("Units in stock; 0 with stockUnknown=true means unreported, not out of stock");
+    stockUnknown = external_exports.boolean().optional().describe("True when the data source returned no stock figure");
+    partBrief2 = obj({
+      lcsc: external_exports.string().describe('LCSC part number, e.g. "C25804"'),
+      mfr: external_exports.string().describe("Manufacturer part number"),
+      description: external_exports.string().optional(),
+      package: external_exports.string(),
+      tier,
+      stock,
+      stockUnknown,
+      unitPrice: usd.optional(),
+      productUrl: external_exports.string().optional()
+    });
+    candidate = partBrief2.extend({
+      score: external_exports.number().optional().describe("Ranking score, higher is better"),
+      unitPriceAtQty: usd.optional().describe("Unit price at the quantity this order needs"),
+      lineCost: usd.optional(),
+      reasons: external_exports.array(external_exports.string()).optional(),
+      warnings: external_exports.array(external_exports.string()).optional()
+    });
+    bomLine = obj({
+      references: external_exports.array(external_exports.string()),
+      qtyPerBoard: external_exports.number(),
+      value: external_exports.string(),
+      package: external_exports.string().optional(),
+      class: external_exports.enum(COMPONENT_CLASSES),
+      lcsc: external_exports.string().optional().describe("LCSC number already assigned in the schematic"),
+      dnp: external_exports.boolean().optional()
+    });
+    cost = obj({
+      boardQty: external_exports.number(),
+      componentCostTotal: external_exports.number(),
+      loadingFees: external_exports.number().describe("$3 per unique extended part"),
+      uniqueParts: external_exports.number(),
+      basicCount: external_exports.number(),
+      preferredCount: external_exports.number(),
+      extendedCount: external_exports.number(),
+      total: external_exports.number(),
+      perBoard: external_exports.number()
+    });
+    OUT = {
+      searchParts: obj({ query: external_exports.string(), parts: external_exports.array(partBrief2) }),
+      searchPassives: obj({
+        kind: external_exports.string(),
+        value: external_exports.string(),
+        parts: external_exports.array(partBrief2)
+      }),
+      getPart: partBrief2.extend({
+        priceBreaks: external_exports.array(obj({ qFrom: external_exports.number(), qTo: external_exports.number().nullable(), price: external_exports.number() })).optional().describe("Quantity price breaks, ascending"),
+        attributes: external_exports.record(external_exports.string()).optional()
+      }),
+      findAlternatives: obj({ target: partBrief2, alternatives: external_exports.array(candidate) }),
+      analyzeKicad: obj({
+        file: external_exports.string(),
+        componentCount: external_exports.number(),
+        variants: external_exports.array(external_exports.string()).optional().describe("KiCad 10 design variants the schematic defines"),
+        variant: external_exports.string().optional().describe("The variant that was applied"),
+        warnings: external_exports.array(external_exports.string()),
+        lines: external_exports.array(bomLine)
+      }),
+      suggestBomParts: obj({
+        file: external_exports.string().optional(),
+        variant: external_exports.string().optional(),
+        variants: external_exports.array(external_exports.string()).optional(),
+        boardQty: external_exports.number(),
+        lines: external_exports.array(
+          obj({
+            line: bomLine,
+            status: external_exports.enum(["matched", "needs_review", "no_match", "preassigned", "skipped_dnp"]),
+            chosen: candidate.optional(),
+            alternatives: external_exports.array(candidate).optional().describe("Compact output: up to two runners-up"),
+            candidates: external_exports.array(candidate).optional().describe('detail "full": every ranked candidate'),
+            notes: external_exports.array(external_exports.string())
+          })
+        ),
+        cost,
+        notes: external_exports.array(external_exports.string())
+      }),
+      estimateAssemblyCost: obj({
+        boardQty: external_exports.number(),
+        parts: external_exports.array(
+          obj({
+            lcsc: external_exports.string(),
+            mfr: external_exports.string(),
+            tier,
+            stock,
+            stockUnknown,
+            qtyPerBoard: external_exports.number(),
+            needed: external_exports.number(),
+            unitPriceAtQty: usd,
+            lineCost: usd,
+            warnings: external_exports.array(external_exports.string())
+          })
+        ),
+        notFound: external_exports.array(external_exports.string()),
+        cost
+      }),
+      importPart: obj({
+        project: external_exports.string().optional(),
+        engine: obj({ version: external_exports.string(), path: external_exports.string() }).optional().describe("The kicad-lcsc-manager engine that ran"),
+        library: external_exports.record(external_exports.unknown()).optional(),
+        results: external_exports.array(
+          obj({
+            lcsc: external_exports.string(),
+            success: external_exports.boolean(),
+            status: external_exports.enum(["imported", "replaced", "already_present", "failed"]).optional(),
+            error: external_exports.string().optional(),
+            warnings: external_exports.array(external_exports.string()).optional(),
+            validation: external_exports.string().optional().describe("Pin/pad number comparison of the imported symbol and footprint")
+          })
+        ),
+        nextSteps: external_exports.array(external_exports.string())
+      })
+    };
+  }
+});
+
 // src/tools/search-parts.ts
 function registerSearchParts(server, deps) {
   server.registerTool(
@@ -24304,14 +24498,15 @@ function registerSearchParts(server, deps) {
         min_stock: external_exports.number().int().nonnegative().optional().describe("Only return parts with at least this much JLCPCB stock"),
         limit: external_exports.number().int().optional().describe("Max results, clamped to 1-50 (default 10)")
       },
+      ...out("searchParts"),
       annotations: READ_ONLY_REMOTE
     },
-    async ({ query, package: pkg, tier, min_stock, limit }) => {
+    async ({ query, package: pkg, tier: tier2, min_stock, limit }) => {
       try {
         const parts = await deps.client.searchComponents({
           q: query,
           package: pkg,
-          tier,
+          tier: tier2,
           minStock: min_stock,
           limit: clampLimit2(limit, 10)
         });
@@ -24336,6 +24531,7 @@ var init_search_parts = __esm({
   "src/tools/search-parts.ts"() {
     "use strict";
     init_zod();
+    init_schemas4();
     init_common();
   }
 });
@@ -24355,6 +24551,7 @@ function registerSearchPassives(server, deps) {
         package: external_exports.string().optional().describe('Chip package filter, e.g. "0402", "0603", "0805", "1206"'),
         limit: external_exports.number().int().optional().describe("Max results, clamped to 1-50 (default 10)")
       },
+      ...out("searchPassives"),
       annotations: READ_ONLY_REMOTE
     },
     async ({ kind, value, package: pkg, limit }) => {
@@ -24414,6 +24611,7 @@ var init_search_passives = __esm({
   "src/tools/search-passives.ts"() {
     "use strict";
     init_zod();
+    init_schemas4();
     init_kicad();
     init_common();
   }
@@ -24429,6 +24627,7 @@ function registerGetPart(server, deps) {
       inputSchema: {
         lcsc: external_exports.string().describe('LCSC part number, e.g. "C25804" (bare digits also accepted)')
       },
+      ...out("getPart"),
       annotations: READ_ONLY_REMOTE
     },
     async ({ lcsc }) => {
@@ -24452,6 +24651,7 @@ var init_get_part = __esm({
   "src/tools/get-part.ts"() {
     "use strict";
     init_zod();
+    init_schemas4();
     init_common();
   }
 });
@@ -24585,8 +24785,8 @@ function applyHardFilters(line, part) {
   }
   return { dropReasons, warnings };
 }
-function tierWeight(tier) {
-  switch (tier) {
+function tierWeight(tier2) {
+  switch (tier2) {
     case "basic":
       return WEIGHT_TIER_BASIC;
     case "preferred":
@@ -24595,8 +24795,8 @@ function tierWeight(tier) {
       return WEIGHT_TIER_EXTENDED;
   }
 }
-function tierReason(tier) {
-  switch (tier) {
+function tierReason(tier2) {
+  switch (tier2) {
     case "basic":
       return "Basic part \u2014 no loading fee";
     case "preferred":
@@ -24611,10 +24811,10 @@ function round4(n) {
 function trimNum3(n) {
   return String(Math.round(n * 10) / 10);
 }
-function formatStock2(stock2) {
-  if (stock2 >= 1e6) return `${trimNum3(stock2 / 1e6)}M`;
-  if (stock2 >= 1e3) return `${trimNum3(stock2 / 1e3)}k`;
-  return String(stock2);
+function formatStock2(stock3) {
+  if (stock3 >= 1e6) return `${trimNum3(stock3 / 1e6)}M`;
+  if (stock3 >= 1e3) return `${trimNum3(stock3 / 1e3)}k`;
+  return String(stock3);
 }
 function fmtUsd(p) {
   return p >= 1 ? p.toFixed(2) : String(parseFloat(p.toFixed(5)));
@@ -24858,10 +25058,10 @@ async function suggestPreassigned(line, searcher, opts) {
       notes: [`preassigned part ${lcsc} not found`, ...notes]
     };
   }
-  const candidate = candidateForPart(part, line, opts);
+  const candidate2 = candidateForPart(part, line, opts);
   notes.unshift(`preassigned ${part.lcsc} (${part.mfr}) verified`);
-  for (const warning of candidate.warnings) notes.push(`warning: ${warning}`);
-  return { line, candidates: [candidate], chosen: candidate, status: "preassigned", notes };
+  for (const warning of candidate2.warnings) notes.push(`warning: ${warning}`);
+  return { line, candidates: [candidate2], chosen: candidate2, status: "preassigned", notes };
 }
 async function suggestForLine(line, searcher, opts) {
   if (line.dnp) {
@@ -25014,11 +25214,11 @@ async function suggestForBom(lines, searcher, opts) {
     BOM_CONCURRENCY,
     (line) => suggestForLine(line, searcher, opts)
   );
-  const cost = estimateCost(suggestions, opts.boardQty);
+  const cost2 = estimateCost(suggestions, opts.boardQty);
   const notes = [];
-  if (cost.extendedCount > 0) {
+  if (cost2.extendedCount > 0) {
     notes.push(
-      `${cost.extendedCount} extended part${cost.extendedCount === 1 ? "" : "s"} chosen \u2014 $${cost.loadingFees.toFixed(2)} in loading fees ($3 per unique extended part)`
+      `${cost2.extendedCount} extended part${cost2.extendedCount === 1 ? "" : "s"} chosen \u2014 $${cost2.loadingFees.toFixed(2)} in loading fees ($3 per unique extended part)`
     );
   }
   notes.push(...consolidationHints(suggestions));
@@ -25032,7 +25232,7 @@ async function suggestForBom(lines, searcher, opts) {
   if (review.length > 0) notes.push(`needs review: ${review.map(describeLine).join(", ")}`);
   const noMatch = suggestions.filter((s) => s.status === "no_match");
   if (noMatch.length > 0) notes.push(`no match found: ${noMatch.map(describeLine).join(", ")}`);
-  return { lines: suggestions, cost, notes };
+  return { lines: suggestions, cost: cost2, notes };
 }
 var BOM_CONCURRENCY;
 var init_suggest = __esm({
@@ -25065,6 +25265,7 @@ function registerFindAlternatives(server, deps) {
         lcsc: external_exports.string().describe('LCSC part number of the part to replace, e.g. "C25804"'),
         limit: external_exports.number().int().optional().describe("Max alternatives to return, clamped to 1-50 (default 5)")
       },
+      ...out("findAlternatives"),
       annotations: READ_ONLY_REMOTE
     },
     async ({ lcsc, limit }) => {
@@ -25201,6 +25402,7 @@ var init_find_alternatives = __esm({
   "src/tools/find-alternatives.ts"() {
     "use strict";
     init_zod();
+    init_schemas4();
     init_engine();
     init_rank();
     init_kicad();
@@ -25215,29 +25417,41 @@ function registerAnalyzeKicad(server) {
     "analyze_kicad",
     {
       title: "Analyze KiCad schematic / BOM",
-      description: "Parse a KiCad schematic (.kicad_sch, KiCad 6-9) or a KiCad BOM CSV export (.csv) and return grouped BOM lines: references, quantity per board, value, JLC-style package derived from the footprint, component class, any pre-assigned LCSC part numbers, and DNP flags. Hierarchical sheets are followed automatically: sheet files referenced by the schematic are resolved relative to it, parsed recursively (each file once), and merged into the BOM; missing sheet files are skipped with a warning. Power symbols and #-references are excluded. Run this first to understand a design, then pass the same path to suggest_bom_parts for part suggestions.",
+      description: "Parse a KiCad schematic (.kicad_sch, KiCad 6-10) or a KiCad BOM CSV export (.csv) and return grouped BOM lines: references, quantity per board, value, JLC-style package derived from the footprint, component class, any pre-assigned LCSC part numbers, and DNP flags. Hierarchical sheets are followed automatically: sheet files referenced by the schematic are resolved relative to it, parsed recursively (each file once), and merged into the BOM; missing sheet files are skipped with a warning. Power symbols and #-references are excluded. KiCad 10 design variants are listed under 'variants'; pass one as variant to get that build's BOM. Run this first to understand a design, then pass the same path to suggest_bom_parts for part suggestions.",
       inputSchema: {
         path: external_exports.string().describe(
           "Path to a .kicad_sch schematic, a BOM .csv export, or a KiCad project directory / .kicad_pro (its root schematic is used). Prefer an absolute path; relative paths are tried against the server's working directory, $JLCPCB_PROJECT_DIR and the client's workspace roots."
+        ),
+        variant: external_exports.string().optional().describe(
+          "KiCad 10 design variant to apply (its per-part DNP, in-BOM and field overrides). Omit for the base design. analyze_kicad lists the names a schematic defines."
         )
       },
+      ...out("analyzeKicad"),
       annotations: READ_ONLY_LOCAL
     },
-    async ({ path: inputPath }) => {
-      const loaded = await loadBomLinesFromFile(inputPath, clientRoots(server));
+    async ({ path: inputPath, variant }) => {
+      const loaded = await loadBomLinesFromFile(inputPath, clientRoots(server), variant);
       if (!loaded.ok) return err(loaded.message);
-      const { file, components, lines, warnings } = loaded;
+      const { file, components, lines, warnings, variants } = loaded;
       const preassigned = lines.filter((l) => l.lcsc).length;
       const dnp = lines.filter((l) => l.dnp).length;
       const extras = [
         preassigned > 0 ? `${preassigned} with LCSC pre-assigned` : null,
         dnp > 0 ? `${dnp} DNP` : null,
+        loaded.variant ? `variant ${loaded.variant}` : variants.length > 0 ? `base design; variants: ${variants.join(", ")}` : null,
         // hierarchical-sheet info/warnings surfaced in the text output
         ...warnings
       ].filter(Boolean);
       return ok(
         `${lines.length} BOM line${lines.length === 1 ? "" : "s"} (${components.length} components) from ${path3.basename(file)}${extras.length ? ` \u2014 ${extras.join(", ")}` : ""}`,
-        { file, componentCount: components.length, warnings, lines: lines.map(lineBrief) }
+        {
+          file,
+          componentCount: components.length,
+          ...variants.length > 0 ? { variants } : {},
+          ...loaded.variant ? { variant: loaded.variant } : {},
+          warnings,
+          lines: lines.map(lineBrief)
+        }
       );
     }
   );
@@ -25246,6 +25460,7 @@ var init_analyze_kicad = __esm({
   "src/tools/analyze-kicad.ts"() {
     "use strict";
     init_zod();
+    init_schemas4();
     init_common();
   }
 });
@@ -25255,6 +25470,62 @@ import { execFileSync } from "node:child_process";
 import { existsSync as existsSync3 } from "node:fs";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 import path4 from "node:path";
+function findPython() {
+  const candidates = [];
+  if (process.env.JLCPCB_PYTHON) candidates.push([process.env.JLCPCB_PYTHON, []]);
+  candidates.push(["python3", []], ["python", []]);
+  if (process.platform === "win32") {
+    candidates.push(["py", ["-3"]]);
+    const pf = process.env.ProgramFiles ?? "C:\\Program Files";
+    for (const v of ["10.0", "9.0", "11.0"]) candidates.push([path4.join(pf, "KiCad", v, "bin", "python.exe"), []]);
+  } else if (process.platform === "darwin") {
+    candidates.push([
+      "/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3",
+      []
+    ]);
+  }
+  for (const [command, args] of candidates) {
+    try {
+      const out2 = execFileSync(command, [...args, "--version"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 15e3
+      });
+      const m = /Python (3\.\d+(?:\.\d+)?)/.exec(out2);
+      if (m) return { command, args, version: m[1] };
+    } catch {
+    }
+  }
+  return null;
+}
+function runDriver(py, driverArgs, timeout) {
+  let stdout = "";
+  try {
+    stdout = execFileSync(py.command, [...py.args, ...driverArgs], {
+      encoding: "utf8",
+      timeout,
+      stdio: ["ignore", "pipe", "pipe"]
+    });
+  } catch (e) {
+    const eo = e;
+    stdout = eo.stdout ?? "";
+    if (!stdout.includes(MARKER)) return `import driver failed: ${(eo.stderr ?? errorMessage(e)).slice(-800)}`;
+  }
+  const line = stdout.split("\n").reverse().find((l) => l.startsWith(MARKER));
+  if (!line) return `import driver produced no result. Output: ${stdout.slice(0, 500)}`;
+  return JSON.parse(line.slice(MARKER.length));
+}
+function checkEngine(managerPath) {
+  const script = driverPath();
+  if (!script) return { ok: false, error: "scripts/kicad_import.py is missing from the installed package" };
+  const py = findPython();
+  if (!py) return { ok: false, error: "no Python 3 found (python3, python, py, or KiCad's bundled one)" };
+  const args = [script, "--check", ...managerPath ? ["--manager-path", managerPath] : []];
+  const res = runDriver(py, args, 3e4);
+  if (typeof res === "string") return { ok: false, error: res };
+  if (!res.ok || !res.engine) return { ok: false, error: res.error ?? "engine check failed" };
+  return { ok: true, engine: res.engine, python: `${py.command} ${py.version}` };
+}
 function driverPath() {
   const override = process.env.JLCPCB_KICAD_IMPORT_SCRIPT;
   if (override && existsSync3(override)) return override;
@@ -25273,17 +25544,20 @@ function registerImportPart(server) {
     "import_part_to_kicad",
     {
       title: "Import a part into a KiCad library",
-      description: "Fetch an LCSC part's KiCad symbol, footprint, and 3D model (STEP + WRL) and add them to a KiCad project's libraries, registering them in the project's sym/fp-lib-table so the part is immediately usable. Reuses the kicad-lcsc-manager engine (github.com/hulryung/kicad-lcsc-manager) \u2014 install it or set KICAD_LCSC_MANAGER if missing. Requires python3. Run after picking parts with suggest_bom_parts / find_alternatives to make them usable in the schematic.",
+      description: "Fetch an LCSC part's KiCad symbol, footprint, and 3D model (STEP + WRL) and add them to a KiCad project's libraries, registering them in the project's sym/fp-lib-table so the part is immediately usable. Only what the library lacks is written: a part imported earlier is reported as already_present and its (possibly edited) symbol and footprint are kept unless overwrite is true. Each result carries the engine's pin/pad comparison and warnings (no 3D model, pins without pads) \u2014 relay them. Reuses the kicad-lcsc-manager engine 0.11+ (github.com/hulryung/kicad-lcsc-manager), found in KiCad's plugin folder or via KICAD_LCSC_MANAGER. Requires Python 3 (KiCad's bundled one is used when none is on PATH) and a project with a .kicad_pro file. Run after picking parts with suggest_bom_parts / find_alternatives to make them usable in the schematic.",
       inputSchema: {
         lcsc: external_exports.union([external_exports.string(), external_exports.array(external_exports.string()).min(1)]).describe('LCSC part number(s), e.g. "C25804" or ["C25804","C7593"]'),
         project_dir: external_exports.string().describe(
           "KiCad project directory (or a .kicad_pro path) \u2014 must exist; prefer an absolute path. Library files are written under it (libs/lcsc/...) and registered in its lib tables."
         ),
         include: external_exports.array(external_exports.enum(["symbol", "footprint", "model_3d"])).optional().describe("Which assets to import (default: all three)"),
-        overwrite: external_exports.boolean().optional().describe("Overwrite an existing entry for this LCSC id (default false)"),
-        manager_path: external_exports.string().optional().describe("Path to a kicad-lcsc-manager checkout, if not auto-detected")
+        overwrite: external_exports.boolean().optional().describe(
+          "Replace the symbol, footprint and model the library already holds for this LCSC id, discarding edits made since (default false: only missing pieces are added)"
+        ),
+        manager_path: external_exports.string().optional().describe("Path to a kicad-lcsc-manager checkout or installed plugin folder, if not auto-detected")
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
+      ...out("importPart"),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true }
     },
     async (input) => {
       try {
@@ -25295,10 +25569,11 @@ function registerImportPart(server) {
             "Import driver (scripts/kicad_import.py) not found in the installed package. Set JLCPCB_KICAD_IMPORT_SCRIPT to its path."
           );
         }
-        try {
-          execFileSync("python3", ["--version"], { stdio: "ignore" });
-        } catch {
-          return err("python3 is required for import_part_to_kicad but was not found on PATH.");
+        const py = findPython();
+        if (!py) {
+          return err(
+            "Python 3 is required for import_part_to_kicad but was not found (tried python3, python, py and KiCad's bundled interpreter). Set JLCPCB_PYTHON to one."
+          );
         }
         const project = await resolveExisting(input.project_dir, clientRoots(server));
         if (!project.ok) {
@@ -25312,32 +25587,38 @@ function registerImportPart(server) {
         if (include.includes("model_3d")) args.push("--3d");
         if (input.overwrite) args.push("--overwrite");
         if (input.manager_path) args.push("--manager-path", input.manager_path);
-        let stdout = "";
-        try {
-          stdout = execFileSync("python3", args, { encoding: "utf8", timeout: 18e4 });
-        } catch (e) {
-          const eo = e;
-          stdout = eo.stdout ?? "";
-          if (!stdout.includes(MARKER)) {
-            return err(`import driver failed: ${(eo.stderr ?? errorMessage(e)).slice(0, 800)}`);
-          }
-        }
-        const line = stdout.split("\n").reverse().find((l) => l.startsWith(MARKER));
-        if (!line) return err(`import driver produced no result. Output: ${stdout.slice(0, 500)}`);
-        const data = JSON.parse(line.slice(MARKER.length));
+        const data = runDriver(py, args, 18e4);
+        if (typeof data === "string") return err(data);
         if (!data.ok && data.error) return err(data.error);
         const results = data.results ?? [];
-        const okCount = results.filter((r) => r.success).length;
+        const count = (st) => results.filter((r) => r.status === st).length;
+        const written = count("imported") + count("replaced");
+        const present = count("already_present");
         const failed = results.filter((r) => !r.success);
+        const warned = results.filter((r) => (r.warnings?.length ?? 0) > 0);
         const assets = (input.include && input.include.length > 0 ? input.include : ["symbol", "footprint", "model_3d"]).map((a) => a === "model_3d" ? "3D" : a).join(" + ");
-        const summary = `Imported ${okCount}/${results.length} part(s) into ${projectDir} (${assets}), registered in the project libraries` + (failed.length ? ` \u2014 ${failed.length} failed: ${failed.map((f) => f.lcsc).join(", ")}` : "");
+        const summary = `Imported ${written}/${results.length} part(s) into ${projectDir} (${assets}), registered in the project libraries` + (present ? ` \u2014 ${present} already present (kept; pass overwrite to replace)` : "") + (failed.length ? ` \u2014 ${failed.length} failed: ${failed.map((f) => f.lcsc).join(", ")}` : "") + (warned.length ? ` \u2014 warnings on ${warned.map((w) => w.lcsc).join(", ")}` : "");
+        const nextSteps = [];
+        if (results.some((r) => r.restart_required)) {
+          nextSteps.push("Restart KiCad: the running session will not see the newly registered library until then.");
+        } else if (written > 0) {
+          nextSteps.push(
+            "Reopen the project in KiCad (or Preferences \u2192 Manage Libraries) \u2014 the imported symbols/footprints are ready to place."
+          );
+        }
+        if (results.some((r) => r.notifications?.some((n) => /Update placed footprints/i.test(n)))) {
+          nextSteps.push("A 3D model was linked to an existing footprint: update placed footprints from the library to see it.");
+        }
+        if (warned.length > 0) {
+          nextSteps.push("Check the warnings (pin/pad mismatches, missing 3D models) against the datasheet before placing the part.");
+        }
+        if (data.engine?.note) nextSteps.push(data.engine.note);
         return ok(summary, {
           project: data.project,
+          engine: data.engine,
           library: data.library,
           results,
-          nextSteps: [
-            "Reopen the project in KiCad (or Preferences \u2192 Manage Libraries) \u2014 the imported symbols/footprints are ready to place."
-          ]
+          nextSteps
         });
       } catch (e) {
         return err(`import_part_to_kicad failed: ${errorMessage(e)}`);
@@ -25350,6 +25631,7 @@ var init_import_part = __esm({
   "src/tools/import-part.ts"() {
     "use strict";
     init_zod();
+    init_schemas4();
     init_common();
     init_paths();
     MARKER = "__RESULT__";
@@ -25362,12 +25644,15 @@ function registerSuggestBomParts(server, deps) {
     "suggest_bom_parts",
     {
       title: "Suggest JLCPCB parts for a BOM",
-      description: "Suggest concrete JLCPCB parts for a whole BOM with assembly-cost awareness. Input EITHER 'path' (a .kicad_sch schematic or KiCad BOM .csv) OR 'bom_lines' (inline rows) \u2014 exactly one. Each line gets ranked candidates with reasons/warnings and a status: matched, needs_review (verify manually \u2014 e.g. IC matched only by fuzzy text), no_match, preassigned (schematic already carries an LCSC number), or skipped_dnp. Also returns a cost breakdown: component cost at price breaks plus one-time $3 loading fee per unique extended-tier part (basic and preferred parts are fee-free). Ranking prefers basic tier, deep stock vs. needed qty (board_qty \xD7 qty \xD7 stock_multiple), and lower price.",
+      description: "Suggest concrete JLCPCB parts for a whole BOM with assembly-cost awareness. Input EITHER 'path' (a .kicad_sch schematic, KiCad 6-10, or KiCad BOM .csv) OR 'bom_lines' (inline rows) \u2014 exactly one. Each line gets ranked candidates with reasons/warnings and a status: matched, needs_review (verify manually \u2014 e.g. IC matched only by fuzzy text), no_match, preassigned (schematic already carries an LCSC number), or skipped_dnp. Also returns a cost breakdown: component cost at price breaks plus one-time $3 loading fee per unique extended-tier part (basic and preferred parts are fee-free). Ranking prefers basic tier, deep stock vs. needed qty (board_qty \xD7 qty \xD7 stock_multiple), and lower price.",
       inputSchema: {
         path: external_exports.string().optional().describe(
           "Path to a .kicad_sch, a BOM .csv, or a KiCad project directory / .kicad_pro (mutually exclusive with bom_lines). Prefer an absolute path; relative paths are tried against the server's working directory, $JLCPCB_PROJECT_DIR and the client's workspace roots."
         ),
         bom_lines: external_exports.array(bomLineRow).min(1).optional().describe("Inline BOM lines (mutually exclusive with path)"),
+        variant: external_exports.string().optional().describe(
+          "KiCad 10 design variant to cost (its per-part DNP, in-BOM and field overrides), with path only. Omit for the base design."
+        ),
         board_qty: external_exports.number().int().positive().optional().describe(`Number of boards to assemble (default ${DEFAULT_SUGGEST_OPTIONS.boardQty})`),
         stock_multiple: external_exports.number().positive().optional().describe(
           `Stock safety factor: warn unless stock \u2265 needed \xD7 this (default ${DEFAULT_SUGGEST_OPTIONS.stockMultiple})`
@@ -25379,9 +25664,10 @@ function registerSuggestBomParts(server, deps) {
           'Output size. "compact" (default): the chosen part in full plus up to 2 trimmed alternatives per line \u2014 fits large BOMs in one response. "full": every ranked candidate with reasons and warnings (large; use for a few lines, or call find_alternatives on the lines you care about).'
         )
       },
+      ...out("suggestBomParts"),
       annotations: READ_ONLY_REMOTE
     },
-    async ({ path: inputPath, bom_lines, board_qty, stock_multiple, max_candidates, detail }) => {
+    async ({ path: inputPath, bom_lines, variant, board_qty, stock_multiple, max_candidates, detail }) => {
       if (inputPath && bom_lines || !inputPath && !bom_lines) {
         return err(
           "Provide exactly one of 'path' (KiCad schematic or BOM CSV) or 'bom_lines' (inline rows)."
@@ -25390,12 +25676,20 @@ function registerSuggestBomParts(server, deps) {
       let lines;
       let file;
       let fileWarnings = [];
+      let variantInfo = {};
       if (inputPath) {
-        const loaded = await loadBomLinesFromFile(inputPath, clientRoots(server));
+        const loaded = await loadBomLinesFromFile(inputPath, clientRoots(server), variant);
         if (!loaded.ok) return err(loaded.message);
         lines = loaded.lines;
         file = loaded.file;
-        fileWarnings = loaded.warnings;
+        fileWarnings = [...loaded.warnings];
+        if (loaded.variant) {
+          variantInfo = { variant: loaded.variant };
+          fileWarnings.push(`variant ${loaded.variant}`);
+        } else if (loaded.variants.length > 0) {
+          variantInfo = { variants: loaded.variants };
+          fileWarnings.push(`base design; variants available: ${loaded.variants.join(", ")}`);
+        }
       } else {
         lines = (bom_lines ?? []).map(inlineRowToBomLine);
       }
@@ -25421,6 +25715,7 @@ function registerSuggestBomParts(server, deps) {
         const summary = `${lines.length} BOM line${lines.length === 1 ? "" : "s"} for ${opts.boardQty} board${opts.boardQty === 1 ? "" : "s"}: ${statusBits.join(", ")} \u2014 est. ${formatUsd(c.total)} total (${formatUsd(c.perBoard)}/board, ${formatUsd(c.loadingFees)} loading fees)` + (fileWarnings.length > 0 ? ` \u2014 ${fileWarnings.join("; ")}` : "");
         return ok(summary, {
           file,
+          ...variantInfo,
           boardQty: opts.boardQty,
           lines: detail === "full" ? result.lines.map(suggestionBrief) : result.lines.map(suggestionCompact),
           cost: result.cost,
@@ -25468,6 +25763,7 @@ var init_suggest_bom_parts = __esm({
   "src/tools/suggest-bom-parts.ts"() {
     "use strict";
     init_zod();
+    init_schemas4();
     init_engine();
     init_kicad();
     init_common();
@@ -25498,6 +25794,7 @@ function registerEstimateAssemblyCost(server, deps) {
         ).min(1).describe("The chosen parts to cost"),
         board_qty: external_exports.number().int().positive().describe("Number of boards to assemble")
       },
+      ...out("estimateAssemblyCost"),
       annotations: READ_ONLY_REMOTE
     },
     async ({ parts, board_qty }) => {
@@ -25527,7 +25824,7 @@ function registerEstimateAssemblyCost(server, deps) {
           }
           if (part.tier === "extended") warnings.push("+$3 loading fee (extended)");
           if (unit == null) warnings.push("price unknown");
-          const candidate = {
+          const candidate2 = {
             part,
             score: 0,
             reasons: [],
@@ -25544,8 +25841,8 @@ function registerEstimateAssemblyCost(server, deps) {
               componentClass: "other",
               dnp: false
             },
-            candidates: [candidate],
-            chosen: candidate,
+            candidates: [candidate2],
+            chosen: candidate2,
             status: "preassigned",
             notes: []
           });
@@ -25558,19 +25855,19 @@ function registerEstimateAssemblyCost(server, deps) {
             qtyPerBoard: qty_per_board,
             needed,
             unitPriceAtQty: unit,
-            lineCost: candidate.lineCost,
+            lineCost: candidate2.lineCost,
             warnings
           });
         }
         if (suggestions.length === 0) {
           return err(`None of the requested parts were found: ${notFound.join(", ")}`);
         }
-        const cost = estimateCost(suggestions, board_qty);
-        const feeBit = cost.extendedCount > 0 ? `${formatUsd(cost.loadingFees)} loading fees (${cost.extendedCount} extended)` : "no loading fees";
+        const cost2 = estimateCost(suggestions, board_qty);
+        const feeBit = cost2.extendedCount > 0 ? `${formatUsd(cost2.loadingFees)} loading fees (${cost2.extendedCount} extended)` : "no loading fees";
         const notFoundBit = notFound.length > 0 ? `; NOT FOUND: ${notFound.join(", ")}` : "";
         return ok(
-          `Est. ${formatUsd(cost.total)} for ${board_qty} board${board_qty === 1 ? "" : "s"} \u2014 components ${formatUsd(cost.componentCostTotal)} + ${feeBit}, ${formatUsd(cost.perBoard)}/board${notFoundBit}`,
-          { boardQty: board_qty, parts: rows, notFound, cost }
+          `Est. ${formatUsd(cost2.total)} for ${board_qty} board${board_qty === 1 ? "" : "s"} \u2014 components ${formatUsd(cost2.componentCostTotal)} + ${feeBit}, ${formatUsd(cost2.perBoard)}/board${notFoundBit}`,
+          { boardQty: board_qty, parts: rows, notFound, cost: cost2 }
         );
       } catch (e) {
         return err(`estimate_assembly_cost failed: ${errorMessage(e)}`);
@@ -25582,6 +25879,7 @@ var init_estimate_assembly_cost = __esm({
   "src/tools/estimate-assembly-cost.ts"() {
     "use strict";
     init_zod();
+    init_schemas4();
     init_engine();
     init_common();
   }
@@ -25732,7 +26030,7 @@ var VERSION, SERVER_NAME, REPO;
 var init_version = __esm({
   "src/version.ts"() {
     "use strict";
-    VERSION = "0.3.0";
+    VERSION = "0.4.0";
     SERVER_NAME = "jlcpcb-parts";
     REPO = "hulryung/jlcpcb-skill-mcp";
   }
@@ -25757,7 +26055,12 @@ function buildServer(deps = {}) {
   const client = deps.client ?? defaultClient();
   const toolDeps = { client };
   const server = new McpServer(
-    { name: SERVER_NAME, version: VERSION },
+    {
+      name: SERVER_NAME,
+      title: "JLCPCB Parts",
+      version: VERSION,
+      websiteUrl: `https://github.com/${REPO}`
+    },
     { instructions: INSTRUCTIONS }
   );
   registerSearchParts(server, toolDeps);
@@ -25803,7 +26106,12 @@ Typical workflow: analyze_kicad (parse schematic/BOM) \u2192 suggest_bom_parts (
 candidates + cost) \u2192 review needs_review / no_match lines with search_parts,
 search_passives, find_alternatives \u2192 estimate_assembly_cost for the final picks.
 To make a chosen part usable in a KiCad project, import_part_to_kicad fetches its
-symbol/footprint/3D model and registers them in the project's libraries.
+symbol/footprint/3D model and registers them in the project's libraries. It adds
+only what is missing (existing, possibly edited, entries are kept unless
+overwrite is set) and reports pin/pad warnings \u2014 relay them.
+
+KiCad 10 design variants: when analyze_kicad lists "variants", ask which build is
+being ordered and pass it as variant to analyze_kicad / suggest_bom_parts.
 
 File paths: pass ABSOLUTE paths to analyze_kicad / suggest_bom_parts /
 import_part_to_kicad (a project directory works too) \u2014 this server may not run
@@ -25986,15 +26294,15 @@ function applyElicitationDefaults(schema, data) {
   if (!schema || data === null || typeof data !== "object")
     return;
   if (schema.type === "object" && schema.properties && typeof schema.properties === "object") {
-    const obj = data;
+    const obj2 = data;
     const props = schema.properties;
     for (const key of Object.keys(props)) {
       const propSchema = props[key];
-      if (obj[key] === void 0 && Object.prototype.hasOwnProperty.call(propSchema, "default")) {
-        obj[key] = propSchema.default;
+      if (obj2[key] === void 0 && Object.prototype.hasOwnProperty.call(propSchema, "default")) {
+        obj2[key] = propSchema.default;
       }
-      if (obj[key] !== void 0) {
-        applyElicitationDefaults(propSchema, obj[key]);
+      if (obj2[key] !== void 0) {
+        applyElicitationDefaults(propSchema, obj2[key]);
       }
     }
   }
@@ -26552,12 +26860,12 @@ var init_inMemory = __esm({
 });
 
 // src/cli/render.ts
-function usd(n) {
+function usd2(n) {
   if (typeof n !== "number" || !Number.isFinite(n)) return "?";
   if (n === 0 || Math.abs(n) >= 1) return `$${n.toFixed(2)}`;
   return `$${n.toFixed(4).replace(/(\.\d*?[1-9])0+$/, "$1")}`;
 }
-function stock(p) {
+function stock2(p) {
   if (p.stockUnknown === true) return "unknown";
   return typeof p.stock === "number" ? p.stock.toLocaleString("en-US") : "\u2014";
 }
@@ -26580,8 +26888,8 @@ function partsTable(parts) {
       String(p.mfr ?? ""),
       String(p.package ?? ""),
       String(p.tier ?? ""),
-      stock(p),
-      usd(p.unitPriceAtQty ?? p.unitPrice),
+      stock2(p),
+      usd2(p.unitPriceAtQty ?? p.unitPrice),
       clip2(p.description, 60)
     ])
   );
@@ -26600,43 +26908,43 @@ function renderSuggestion(data) {
       c ? String(c.lcsc) : "\u2014",
       c ? String(c.mfr) : "\u2014",
       c ? String(c.tier) : "\u2014",
-      c ? stock(c) : "\u2014",
-      c ? usd(c.unitPriceAtQty) : "?",
-      c ? usd(c.lineCost) : "?",
+      c ? stock2(c) : "\u2014",
+      c ? usd2(c.unitPriceAtQty) : "?",
+      c ? usd2(c.lineCost) : "?",
       String(s.status ?? "")
     ];
   });
-  const out = [
+  const out2 = [
     `## Suggested BOM (${data.boardQty} boards)`,
     "",
     table(["Refs", "Qty", "Value", "Pkg", "LCSC", "MPN", "Tier", "Stock", "Unit", "Line", "Status"], rows)
   ];
-  const cost = data.cost;
-  if (cost) {
-    out.push(
+  const cost2 = data.cost;
+  if (cost2) {
+    out2.push(
       "",
       "### Cost",
-      `- Components: ${usd(cost.componentCostTotal)}`,
-      `- Loading fees: ${usd(cost.loadingFees)} (${cost.extendedCount} extended, ${cost.preferredCount} preferred, ${cost.basicCount} basic)`,
-      `- Total: ${usd(cost.total)} (${usd(cost.perBoard)}/board, excluding PCB fabrication and the assembly service fee)`
+      `- Components: ${usd2(cost2.componentCostTotal)}`,
+      `- Loading fees: ${usd2(cost2.loadingFees)} (${cost2.extendedCount} extended, ${cost2.preferredCount} preferred, ${cost2.basicCount} basic)`,
+      `- Total: ${usd2(cost2.total)} (${usd2(cost2.perBoard)}/board, excluding PCB fabrication and the assembly service fee)`
     );
   }
   const notes = data.notes ?? [];
-  if (notes.length > 0) out.push("", "### Notes", ...notes.map((n) => `- ${n}`));
+  if (notes.length > 0) out2.push("", "### Notes", ...notes.map((n) => `- ${n}`));
   const open = lines.filter((s) => s.status === "needs_review" || s.status === "no_match");
   if (open.length > 0) {
-    out.push("", "### Lines to resolve");
+    out2.push("", "### Lines to resolve");
     for (const s of open) {
       const line = s.line ?? {};
       const refs = Array.isArray(line.references) ? line.references.join(" ") : "";
-      out.push(`- **${refs} ${line.value}** \u2014 ${s.status}: ${(s.notes ?? []).join("; ")}`);
+      out2.push(`- **${refs} ${line.value}** \u2014 ${s.status}: ${(s.notes ?? []).join("; ")}`);
       const alts = s.alternatives ?? s.candidates ?? [];
       for (const a of alts.slice(0, 3)) {
-        out.push(`  - ${a.lcsc} ${a.mfr} (${a.tier}, stock ${stock(a)}, ${usd(a.unitPriceAtQty)})`);
+        out2.push(`  - ${a.lcsc} ${a.mfr} (${a.tier}, stock ${stock2(a)}, ${usd2(a.unitPriceAtQty)})`);
       }
     }
   }
-  return out.join("\n");
+  return out2.join("\n");
 }
 function renderAnalysis(data) {
   const lines = data.lines ?? [];
@@ -26661,31 +26969,61 @@ function renderCost(data) {
       String(p.lcsc),
       String(p.mfr),
       String(p.tier),
-      stock(p),
+      stock2(p),
       String(p.qtyPerBoard),
       String(p.needed),
-      usd(p.unitPriceAtQty),
-      usd(p.lineCost),
+      usd2(p.unitPriceAtQty),
+      usd2(p.lineCost),
       (p.warnings ?? []).join("; ")
     ])
   );
 }
 function renderPart(p) {
-  const out = [
+  const out2 = [
     `- Package: ${p.package || "\u2014"}`,
     `- Tier: ${p.tier}`,
-    `- Stock: ${stock(p)}`,
+    `- Stock: ${stock2(p)}`,
     `- Category: ${[p.category, p.subcategory].filter(Boolean).join(" / ") || "\u2014"}`,
     `- Page: ${p.productUrl}`
   ];
   const breaks = p.priceBreaks ?? [];
   if (breaks.length > 0) {
-    out.push("", table(["From qty", "To qty", "Unit"], breaks.map((b) => [String(b.qFrom), b.qTo == null ? "\u221E" : String(b.qTo), usd(b.price)])));
+    out2.push("", table(["From qty", "To qty", "Unit"], breaks.map((b) => [String(b.qFrom), b.qTo == null ? "\u221E" : String(b.qTo), usd2(b.price)])));
   }
   if (isObj(p.attributes)) {
-    out.push("", table(["Attribute", "Value"], Object.entries(p.attributes).map(([k, v]) => [k, String(v)])));
+    out2.push("", table(["Attribute", "Value"], Object.entries(p.attributes).map(([k, v]) => [k, String(v)])));
   }
-  return out.join("\n");
+  return out2.join("\n");
+}
+function renderImport(data) {
+  const results = data.results ?? [];
+  const model = (r) => isObj(r.model_3d) ? Object.keys(r.model_3d).map((k) => k.toUpperCase()).join(" + ") : "\u2014";
+  const kept = (r, k) => isObj(r.existing) && r.existing[k] === true ? "kept" : "\u2014";
+  const out2 = [
+    table(
+      ["LCSC", "MPN", "Status", "Symbol", "Footprint", "3D", "Pin/pad check"],
+      results.map((r) => [
+        String(r.lcsc ?? ""),
+        String(r.mfr ?? ""),
+        String(r.status ?? (r.success ? "imported" : "failed")),
+        r.symbol ? clip2(r.symbol, 28) : kept(r, "symbol"),
+        r.footprint ? clip2(r.footprint, 34) : kept(r, "footprint"),
+        r.model_3d ? model(r) : kept(r, "model_3d"),
+        String(r.validation ?? "").replace(/^Distinct numbers: /, "")
+      ])
+    )
+  ];
+  const problems = results.flatMap((r) => [
+    ...typeof r.error === "string" ? [`**${r.lcsc}** failed: ${r.error}`] : [],
+    ...Array.isArray(r.warnings) ? r.warnings.map((w) => `**${r.lcsc}** ${w}`) : []
+  ]);
+  if (problems.length > 0) out2.push("", "### Warnings", ...problems.map((p) => `- ${p}`));
+  const lib = isObj(data.library) ? data.library.base_path : void 0;
+  const engine = isObj(data.engine) ? `kicad-lcsc-manager ${data.engine.version}` : void 0;
+  if (lib || engine) out2.push("", [lib ? `Library: ${lib}` : "", engine ? `Engine: ${engine}` : ""].filter(Boolean).join(" \xB7 "));
+  const next = Array.isArray(data.nextSteps) ? data.nextSteps : [];
+  if (next.length > 0) out2.push("", "### Next", ...next.map((n) => `- ${n}`));
+  return out2.join("\n");
 }
 function renderMarkdown(tool, data) {
   if (!isObj(data)) return JSON.stringify(data, null, 2);
@@ -26703,16 +27041,130 @@ function renderMarkdown(tool, data) {
       return Array.isArray(data.parts) && data.parts.length > 0 ? partsTable(data.parts) : "";
     case "find_alternatives":
       return Array.isArray(data.alternatives) && data.alternatives.length > 0 ? partsTable(data.alternatives) : "";
+    case "import_part_to_kicad":
+      return renderImport(data);
     default:
       return JSON.stringify(data, null, 2);
   }
 }
-var isObj, cell;
+function width(s) {
+  let w = 0;
+  for (const ch of s) {
+    const c = ch.codePointAt(0) ?? 0;
+    w += c >= 4352 && c <= 4447 || c >= 11904 && c <= 42191 || c >= 44032 && c <= 55203 || c >= 63744 && c <= 64255 || c >= 65072 && c <= 65103 || c >= 65280 && c <= 65376 ? 2 : 1;
+  }
+  return w;
+}
+function splitRow(line) {
+  const cells = [];
+  let cur = "";
+  const body = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] === "\\" && body[i + 1] === "|") {
+      cur += "|";
+      i++;
+    } else if (body[i] === "|") {
+      cells.push(cur.trim());
+      cur = "";
+    } else cur += body[i];
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+function terminalTable(lines, color, maxWidth) {
+  const rows = lines.filter((l) => !/^\|\s*:?-{3,}/.test(l.trim())).map(splitRow);
+  const [head, ...body] = rows;
+  const n = head.length;
+  const widths = head.map((h, i) => Math.max(width(h), ...body.map((r) => width(r[i] ?? ""))));
+  const right = head.map((_, i) => {
+    const cells = body.map((r) => r[i] ?? "").filter((c) => c !== "" && c !== "\u2014" && c !== "?" && c !== "unknown");
+    return cells.length > 0 && cells.every(isNumeric);
+  });
+  let over = widths.reduce((a, b) => a + b, 0) + 2 * (n - 1) - maxWidth;
+  while (over > 0) {
+    const i = widths.indexOf(Math.max(...widths));
+    if (widths[i] <= 12) break;
+    const cut = Math.min(over, widths[i] - 12);
+    widths[i] -= cut;
+    over -= cut;
+  }
+  const fit = (s, w) => {
+    if (width(s) <= w) return s;
+    let out3 = "";
+    for (const ch of s) {
+      if (width(out3 + ch) > w - 1) break;
+      out3 += ch;
+    }
+    return `${out3}\u2026`;
+  };
+  const pad = (s, i) => {
+    const t = fit(s, widths[i]);
+    const gap = " ".repeat(widths[i] - width(t));
+    return right[i] ? gap + t : t + gap;
+  };
+  const out2 = [head.map((h, i) => paint("1", pad(h, i), color)).join("  ")];
+  out2.push(paint("2", widths.map((w) => "\u2500".repeat(w)).join("  "), color));
+  for (const r of body) {
+    out2.push(
+      head.map((_, i) => {
+        const cell2 = r[i] ?? "";
+        const style = CELL_STYLE[cell2];
+        return style ? paint(style, pad(cell2, i), color) : pad(cell2, i);
+      }).join("  ").trimEnd()
+    );
+  }
+  return out2;
+}
+function toTerminal(markdown, opts = {}) {
+  const color = opts.color ?? false;
+  const maxWidth = Math.max(60, opts.width ?? 120);
+  const inline = (s) => s.replace(/\*\*([^*]+)\*\*/g, (_, t) => paint("1", t, color)).replace(/`([^`]+)`/g, "$1");
+  const out2 = [];
+  const lines = markdown.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trim().startsWith("|")) {
+      const block = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) block.push(lines[i++]);
+      i--;
+      out2.push(...terminalTable(block, color, maxWidth));
+      continue;
+    }
+    const h = /^(#{1,6})\s+(.*)$/.exec(line);
+    if (h) {
+      out2.push(paint("1", h[2], color));
+      continue;
+    }
+    out2.push(inline(line.replace(/^(\s*)- /, "$1\u2022 ")));
+  }
+  return out2.join("\n");
+}
+var isObj, cell, ESC, paint, CELL_STYLE, isNumeric;
 var init_render = __esm({
   "src/cli/render.ts"() {
     "use strict";
     isObj = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
     cell = (v) => String(v ?? "").replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+    ESC = "\x1B[";
+    paint = (code, s, color) => color ? `${ESC}${code}m${s}${ESC}0m` : s;
+    CELL_STYLE = {
+      basic: "32",
+      preferred: "36",
+      extended: "33",
+      matched: "32",
+      imported: "32",
+      replaced: "32",
+      preassigned: "36",
+      already_present: "36",
+      needs_review: "33",
+      no_match: "31",
+      failed: "31",
+      skipped_dnp: "2",
+      unknown: "2",
+      "\u2014": "2",
+      "?": "2"
+    };
+    isNumeric = (s) => /^[$]?[\d,]+(\.\d+)?%?$/.test(s);
   }
 });
 
@@ -26762,7 +27214,9 @@ function findClient(id) {
     "copilot-cli": "copilot",
     "github-copilot": "copilot",
     code: "vscode",
-    antigravity: "gemini",
+    agy: "antigravity",
+    "gemini-cli": "gemini",
+    "devin-desktop": "devin",
     desktop: "claude-desktop"
   };
   return CLIENTS.find((c) => c.id === (alias[key] ?? key));
@@ -26885,7 +27339,7 @@ function stripCodexBlock(text) {
   const name = SERVER_NAME.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const ours = new RegExp(`^\\s*\\[mcp_servers\\.(?:"${name}"|'${name}'|${name})(?:\\.[^\\]]+)?\\]\\s*(?:#.*)?$`);
   const anyHeader = /^\s*\[/;
-  const out = [];
+  const out2 = [];
   let skipping = false;
   let found = false;
   for (const line of text.split("\n")) {
@@ -26895,9 +27349,9 @@ function stripCodexBlock(text) {
       continue;
     }
     if (skipping && anyHeader.test(line)) skipping = false;
-    if (!skipping) out.push(line);
+    if (!skipping) out2.push(line);
   }
-  return { text: out.join("\n"), found };
+  return { text: out2.join("\n"), found };
 }
 function applyCodexToml(target, launch, o) {
   const existed = existsSync6(target.file);
@@ -27100,7 +27554,10 @@ var init_setup = __esm({
       },
       {
         id: "vscode",
-        label: "VS Code (.vscode/mcp.json)",
+        // The Local harness that reads .vscode/mcp.json is deprecated (removal
+        // announced for February 2027); the Copilot harness reads .mcp.json and
+        // ~/.copilot/mcp-config.json, which the `copilot` client writes.
+        label: "VS Code legacy workspace file (.vscode/mcp.json)",
         mcp: (scope, e) => scope === "project" ? { file: j(e.cwd, ".vscode", "mcp.json"), format: "vscode" } : null,
         skills: (scope, e) => scope === "project" ? j(e.cwd, ".github", "skills") : null,
         detect: () => null,
@@ -27118,6 +27575,18 @@ code --add-mcp '${JSON.stringify({ name: SERVER_NAME, type: "stdio", ...plainEnt
         detect: (e) => j(e.home, ".gemini")
       },
       {
+        id: "antigravity",
+        label: "Google Antigravity (agy CLI, app, IDE)",
+        // Antigravity keeps servers in its own mcp_config.json, not in the
+        // settings.json Gemini CLI used; a workspace shares them from .agents/.
+        mcp: (scope, e) => ({
+          file: scope === "user" ? j(e.home, ".gemini", "config", "mcp_config.json") : j(e.cwd, ".agents", "mcp_config.json"),
+          format: "mcpServers"
+        }),
+        skills: (scope, e) => scope === "user" ? j(e.home, ".gemini", "config", "skills") : agentsSkills(e),
+        detect: (e) => j(e.home, ".gemini", "config")
+      },
+      {
         id: "opencode",
         label: "OpenCode",
         mcp: (scope, e) => ({
@@ -27129,7 +27598,7 @@ code --add-mcp '${JSON.stringify({ name: SERVER_NAME, type: "stdio", ...plainEnt
       },
       {
         id: "windsurf",
-        label: "Windsurf",
+        label: "Windsurf (now Devin Desktop; legacy config file)",
         mcp: (scope, e) => scope === "user" ? { file: j(e.home, ".codeium", "windsurf", "mcp_config.json"), format: "mcpServers" } : null,
         skills: (scope, e) => scope === "project" ? j(e.cwd, ".windsurf", "skills") : null,
         detect: (e) => j(e.home, ".codeium", "windsurf"),
@@ -27155,17 +27624,23 @@ code --add-mcp '${JSON.stringify({ name: SERVER_NAME, type: "stdio", ...plainEnt
       },
       {
         id: "cline",
-        label: "Cline",
-        mcp: () => null,
-        skills: () => null,
-        detect: () => null,
-        manual: (_scope, launch) => 'Open the Cline panel \u2192 MCP Servers \u2192 "Configure MCP Servers" and merge this into cline_mcp_settings.json:\n' + jsonSnippet(launch)
+        label: "Cline (CLI; the VS Code extension reads the same skills)",
+        // The Cline CLI keeps a plain settings file; the VS Code extension has no
+        // documented file, so it gets the snippet to paste.
+        mcp: (scope, e) => scope === "user" ? {
+          file: e.env.CLINE_MCP_SETTINGS_PATH ?? j(e.home, ".cline", "data", "settings", "cline_mcp_settings.json"),
+          format: "mcpServers"
+        } : null,
+        skills: (scope, e) => j(scope === "user" ? e.home : e.cwd, ".cline", "skills"),
+        detect: (e) => j(e.home, ".cline"),
+        manual: (scope, launch) => scope === "project" ? 'Cline has no project-level MCP file; rerun with --scope user. In the VS Code extension: MCP Servers \u2192 "Configure MCP Servers" and merge:\n' + jsonSnippet(launch) : null
       },
       {
         id: "zed",
         label: "Zed",
         mcp: () => null,
-        skills: () => null,
+        // The Zed Agent loads skills from the cross-tool .agents/skills folders only.
+        skills: (scope, e) => j(scope === "user" ? e.home : e.cwd, ".agents", "skills"),
         detect: () => null,
         manual: (_scope, launch) => "Add this to Zed's settings.json (it allows comments, so it is not edited automatically):\n" + JSON.stringify({ context_servers: { [SERVER_NAME]: plainEntry(launch) } }, null, 2)
       }
@@ -27183,7 +27658,7 @@ __export(main_exports, {
   runCli: () => runCli,
   splitToolText: () => splitToolText
 });
-import { execFileSync as execFileSync2, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync as existsSync7 } from "node:fs";
 import os2 from "node:os";
 import path7 from "node:path";
@@ -27260,32 +27735,40 @@ async function runTool(name, args, json) {
 `);
     return 0;
   }
-  const body = res.data === void 0 ? "" : renderMarkdown(name, res.data);
-  process.stdout.write(`${res.summary}
+  const markdown = res.data === void 0 ? "" : renderMarkdown(name, res.data);
+  const tty = process.stdout.isTTY === true && !process.env.JLCPCB_PLAIN;
+  const color = tty && !process.env.NO_COLOR && process.env.TERM !== "dumb";
+  const body = tty && markdown ? toTerminal(markdown, { color, width: process.stdout.columns }) : markdown;
+  const summary = color ? `\x1B[1m${res.summary}\x1B[0m` : res.summary;
+  const text = `${summary}
 ${body ? `
 ${body}
-` : ""}`);
+` : ""}`;
+  const home = os2.homedir();
+  process.stdout.write(tty && home.length > 1 && process.platform !== "win32" ? text.split(home + path7.sep).join("~/") : text);
   return 0;
 }
 async function toolCommand(cmd, argv) {
   switch (cmd) {
     case "analyze": {
-      const { values, positionals } = parse3(argv, {});
-      if (positionals.length !== 1) fail("usage: analyze <path>");
-      return runTool("analyze_kicad", { path: positionals[0] }, values.json === true);
+      const { values, positionals } = parse3(argv, { variant: { type: "string" } });
+      if (positionals.length !== 1) fail("usage: analyze <path> [--variant NAME]");
+      return runTool("analyze_kicad", { path: positionals[0], variant: values.variant }, values.json === true);
     }
     case "suggest": {
       const { values, positionals } = parse3(argv, {
         qty: { type: "string", short: "n" },
         "stock-multiple": { type: "string" },
         candidates: { type: "string" },
-        full: { type: "boolean" }
+        full: { type: "boolean" },
+        variant: { type: "string" }
       });
-      if (positionals.length !== 1) fail("usage: suggest <path> [--qty N]");
+      if (positionals.length !== 1) fail("usage: suggest <path> [--qty N] [--variant NAME]");
       return runTool(
         "suggest_bom_parts",
         {
           path: positionals[0],
+          variant: values.variant,
           board_qty: int2(values.qty, "qty"),
           stock_multiple: int2(values["stock-multiple"], "stock-multiple"),
           max_candidates: int2(values.candidates, "candidates"),
@@ -27433,18 +27916,27 @@ function onPath(cmd) {
   const probe = process.platform === "win32" ? "where" : "which";
   return spawnSync(probe, [cmd], { stdio: "ignore" }).status === 0;
 }
+function tilde(p) {
+  const home = os2.homedir();
+  if (process.platform === "win32" || !home || home === "/") return p;
+  return p === home ? "~" : p.startsWith(home + path7.sep) ? `~${p.slice(home.length)}` : p;
+}
+function ink(code, text) {
+  const on = process.stdout.isTTY === true && !process.env.NO_COLOR && !process.env.JLCPCB_PLAIN && process.env.TERM !== "dumb";
+  return on ? `\x1B[${code}m${text}\x1B[0m` : text;
+}
 function printActions(actions, clients) {
   for (const c of clients) {
     const mine = actions.filter((a) => a.client === c.id);
     process.stdout.write(`
-${c.label}
+${ink("1", c.label)}
 `);
     if (mine.length === 0) process.stdout.write("  (nothing to do for this scope)\n");
     for (const a of mine) {
       const what = a.kind === "mcp" ? "MCP server" : "skill     ";
-      const where = a.path ? ` ${a.path}` : "";
+      const where = a.path ? ` ${tilde(a.path)}` : "";
       const firstLine = a.detail?.split("\n")[0];
-      process.stdout.write(`  ${MARK[a.status]}  ${what}${where}${firstLine && a.path ? ` \u2014 ${firstLine}` : ""}
+      process.stdout.write(`  ${ink(MARK_INK[a.status], MARK[a.status])}  ${what}${where}${firstLine && a.path ? ` \u2014 ${firstLine}` : ""}
 `);
       const rest = a.path ? a.detail?.split("\n").slice(1) : a.detail?.split("\n");
       for (const line of rest ?? []) process.stdout.write(`      ${line}
@@ -27475,8 +27967,10 @@ async function setupCommand(argv) {
     const detected = new Set(detectClients(e).map((c) => c.id));
     process.stdout.write("Supported tools (id \u2014 name):\n");
     for (const c of CLIENTS) {
-      const mcp = c.mcp(scope, e)?.file ?? "(manual / other scope)";
-      const skills = c.skills(scope, e) ?? "(none \u2014 uses the MCP prompt/resource)";
+      const mcpFile = c.mcp(scope, e)?.file;
+      const skillDir = c.skills(scope, e);
+      const mcp = mcpFile ? tilde(mcpFile) : "(manual / other scope)";
+      const skills = skillDir ? tilde(skillDir) : "(none \u2014 uses the MCP prompt/resource)";
       process.stdout.write(
         `
   ${c.id} \u2014 ${c.label}${detected.has(c.id) ? "  [detected]" : ""}
@@ -27566,7 +28060,7 @@ Name the ones you use, e.g. \`${BIN} setup cursor codex\`, or see \`${BIN} setup
     if (idx >= 0) actions[idx] = entry;
     else actions.push(entry);
   }
-  if (!remove) process.stdout.write(`${dryRun ? "[dry run] " : ""}${plan.note}
+  if (!remove) process.stdout.write(`${dryRun ? "[dry run] " : ""}${plan.note.split(" ").map(tilde).join(" ")}
 `);
   printActions(actions, clients);
   const failed = actions.some((a) => a.status === "failed");
@@ -27597,12 +28091,19 @@ async function doctorCommand(argv) {
   }
   const skill = skillSourceDir();
   add("skill files", skill !== null, skill ?? "missing \u2014 the selection guide falls back to a condensed version");
-  let python = "";
-  try {
-    python = execFileSync2("python3", ["--version"], { encoding: "utf8" }).trim();
-  } catch {
+  const engine = checkEngine();
+  if (engine.ok) {
+    add("python (optional)", true, engine.python);
+    add(
+      "kicad-lcsc-manager (optional)",
+      engine.engine.note ? null : true,
+      `${engine.engine.version} at ${engine.engine.path}${engine.engine.note ? ` \u2014 ${engine.engine.note}` : ""}`
+    );
+  } else {
+    const py = findPython();
+    add("python (optional)", py ? true : null, py ? `${py.command} ${py.version}` : "not found \u2014 only import_part_to_kicad needs it");
+    add("kicad-lcsc-manager (optional)", null, `${engine.error} \u2014 only import_part_to_kicad needs it`);
   }
-  add("python3 (optional)", python !== "" ? true : null, python || "not found \u2014 only import_part_to_kicad needs it");
   const clients = [];
   for (const c of detectClients(e)) {
     const dry = runSetup(
@@ -27630,12 +28131,16 @@ async function doctorCommand(argv) {
 `);
   } else {
     for (const c of checks) {
-      process.stdout.write(`${c.ok === null ? "-" : c.ok ? "\u2713" : "\u2717"} ${c.name}: ${c.detail}
+      const mark = c.ok === null ? ink("2", "-") : c.ok ? ink("32", "\u2713") : ink("31", "\u2717");
+      process.stdout.write(`${mark} ${ink("1", c.name)}: ${c.detail.split(" ").map((w) => w.replace(/^(\(?)(\/.*)$/, (_m, pre, p) => pre + tilde(p))).join(" ")}
 `);
     }
-    process.stdout.write("\nDetected tools (user scope):\n");
+    process.stdout.write(`
+${ink("1", "Detected tools (user scope):")}
+`);
     if (clients.length === 0) process.stdout.write("  none\n");
-    for (const c of clients) process.stdout.write(`  ${c.label}: MCP ${c.mcp}, skill ${c.skill}
+    const state = (v) => ink(v === "installed" ? "32" : v === "not installed" ? "33" : "2", v);
+    for (const c of clients) process.stdout.write(`  ${c.label}: MCP ${state(c.mcp)}, skill ${state(c.skill)}
 `);
     process.stdout.write(`
 Configure with \`${BIN} setup\`. Docs: https://github.com/${REPO}
@@ -27662,7 +28167,7 @@ async function runCli(argv) {
   if (cmd === "doctor") return doctorCommand(rest);
   return toolCommand(cmd, rest);
 }
-var BIN, HELP, MARK;
+var BIN, HELP, MARK, MARK_INK;
 var init_main = __esm({
   "src/cli/main.ts"() {
     "use strict";
@@ -27672,6 +28177,7 @@ var init_main = __esm({
     init_guide();
     init_version();
     init_render();
+    init_import_part();
     init_setup();
     BIN = "jlcpcb-parts";
     HELP = `${BIN} ${VERSION} \u2014 JLCPCB/LCSC part selection for KiCad (MCP server + CLI)
@@ -27691,8 +28197,9 @@ Setup:
            --runner auto|node|npx  --spec <npx spec>  --api-url <url>  --env KEY=VALUE
 
 Tools (add --json for machine-readable output):
-  analyze <path>                               BOM lines of a .kicad_sch / BOM .csv / project dir
-  suggest <path> [--qty N] [--full]            pick parts for the whole BOM, with cost
+  analyze <path> [--variant NAME]              BOM lines of a .kicad_sch / BOM .csv / project dir
+  suggest <path> [--qty N] [--full] [--variant NAME]
+                                               pick parts for the whole BOM, with cost
   search <query> [--package P] [--tier T] [--min-stock N] [--limit N]
   passives <resistor|capacitor> <value> [--package P] [--limit N]
   part <C-number>                              tier, stock, price breaks, attributes
@@ -27707,6 +28214,7 @@ Environment:
   JLCPCB_API_URL       hosted catalog API instead of the public jlcsearch API
   JLCPCB_PARTS_DB      local catalog database (see README)
   JLCPCB_PROJECT_DIR   base directory for relative paths
+  JLCPCB_PLAIN=1       print Markdown even on a terminal (NO_COLOR is honoured too)
 `;
     MARK = {
       written: "\u2713 written",
@@ -27717,6 +28225,16 @@ Environment:
       "would-remove": "~ would remove",
       manual: "! manual step",
       failed: "\u2717 failed"
+    };
+    MARK_INK = {
+      written: "32",
+      unchanged: "2",
+      removed: "32",
+      absent: "2",
+      "would-write": "33",
+      "would-remove": "33",
+      manual: "36",
+      failed: "31"
     };
   }
 });

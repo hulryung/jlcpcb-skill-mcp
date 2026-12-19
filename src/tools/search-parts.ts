@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { out } from "./schemas.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   clampLimit,
@@ -43,6 +44,7 @@ export function registerSearchParts(server: McpServer, deps: ToolDeps): void {
           .describe("Only return parts with at least this much JLCPCB stock"),
         limit: z.number().int().optional().describe("Max results, clamped to 1-50 (default 10)"),
       },
+      ...out("searchParts"),
       annotations: READ_ONLY_REMOTE,
     },
     async ({ query, package: pkg, tier, min_stock, limit }) => {

@@ -14,7 +14,7 @@ import { registerImportPart } from "./tools/import-part.js";
 import { registerSuggestBomParts } from "./tools/suggest-bom-parts.js";
 import { registerEstimateAssemblyCost } from "./tools/estimate-assembly-cost.js";
 import { registerGuide } from "./guide.js";
-import { SERVER_NAME, VERSION } from "./version.js";
+import { REPO, SERVER_NAME, VERSION } from "./version.js";
 
 export type { JlcClientLike } from "./tools/common.js";
 
@@ -35,7 +35,12 @@ Typical workflow: analyze_kicad (parse schematic/BOM) → suggest_bom_parts (ran
 candidates + cost) → review needs_review / no_match lines with search_parts,
 search_passives, find_alternatives → estimate_assembly_cost for the final picks.
 To make a chosen part usable in a KiCad project, import_part_to_kicad fetches its
-symbol/footprint/3D model and registers them in the project's libraries.
+symbol/footprint/3D model and registers them in the project's libraries. It adds
+only what is missing (existing, possibly edited, entries are kept unless
+overwrite is set) and reports pin/pad warnings — relay them.
+
+KiCad 10 design variants: when analyze_kicad lists "variants", ask which build is
+being ordered and pass it as variant to analyze_kicad / suggest_bom_parts.
 
 File paths: pass ABSOLUTE paths to analyze_kicad / suggest_bom_parts /
 import_part_to_kicad (a project directory works too) — this server may not run
@@ -79,7 +84,12 @@ export function buildServer(deps: BuildServerDeps = {}): McpServer {
   const toolDeps: ToolDeps = { client };
 
   const server = new McpServer(
-    { name: SERVER_NAME, version: VERSION },
+    {
+      name: SERVER_NAME,
+      title: "JLCPCB Parts",
+      version: VERSION,
+      websiteUrl: `https://github.com/${REPO}`,
+    },
     { instructions: INSTRUCTIONS }
   );
 

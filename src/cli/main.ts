@@ -15,7 +15,8 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { buildServer, dataSourceLabel } from "../server.js";
 import { heuristicsGuide, selectionGuide, skillSourceDir } from "../guide.js";
 import { REPO, SERVER_NAME, VERSION } from "../version.js";
-import { renderMarkdown } from "./render.js";
+import { renderMarkdown, toTerminal } from "./render.js";
+import { checkEngine, findPython } from "../tools/import-part.js";
 import {
   CLIENTS,
   DEFAULT_SPEC,
@@ -50,8 +51,9 @@ Setup:
            --runner auto|node|npx  --spec <npx spec>  --api-url <url>  --env KEY=VALUE
 
 Tools (add --json for machine-readable output):
-  analyze <path>                               BOM lines of a .kicad_sch / BOM .csv / project dir
-  suggest <path> [--qty N] [--full]            pick parts for the whole BOM, with cost
+  analyze <path> [--variant NAME]              BOM lines of a .kicad_sch / BOM .csv / project dir
+  suggest <path> [--qty N] [--full] [--variant NAME]
+                                               pick parts for the whole BOM, with cost
   search <query> [--package P] [--tier T] [--min-stock N] [--limit N]
   passives <resistor|capacitor> <value> [--package P] [--limit N]
   part <C-number>                              tier, stock, price breaks, attributes
@@ -66,6 +68,7 @@ Environment:
   JLCPCB_API_URL       hosted catalog API instead of the public jlcsearch API
   JLCPCB_PARTS_DB      local catalog database (see README)
   JLCPCB_PROJECT_DIR   base directory for relative paths
+  JLCPCB_PLAIN=1       print Markdown even on a terminal (NO_COLOR is honoured too)
 `;
 
 function fail(message: string): never {
@@ -156,17 +159,26 @@ async function runTool(name: string, args: Record<string, unknown>, json: boolea
     process.stdout.write(`${JSON.stringify(res.data ?? { summary: res.summary }, null, 2)}\n`);
     return 0;
   }
-  const body = res.data === undefined ? "" : renderMarkdown(name, res.data);
-  process.stdout.write(`${res.summary}\n${body ? `\n${body}\n` : ""}`);
+  const markdown = res.data === undefined ? "" : renderMarkdown(name, res.data);
+  // A person at a terminal gets aligned, coloured tables; a pipe (an agent,
+  // a file) gets the Markdown as before. JLCPCB_PLAIN=1 forces Markdown.
+  const tty = process.stdout.isTTY === true && !process.env.JLCPCB_PLAIN;
+  const color = tty && !process.env.NO_COLOR && process.env.TERM !== "dumb";
+  const body = tty && markdown ? toTerminal(markdown, { color, width: process.stdout.columns }) : markdown;
+  const summary = color ? `\u001b[1m${res.summary}\u001b[0m` : res.summary;
+  const text = `${summary}\n${body ? `\n${body}\n` : ""}`;
+  // On a terminal, paths under the home directory read better as ~/…
+  const home = os.homedir();
+  process.stdout.write(tty && home.length > 1 && process.platform !== "win32" ? text.split(home + path.sep).join("~/") : text);
   return 0;
 }
 
 async function toolCommand(cmd: string, argv: string[]): Promise<number> {
   switch (cmd) {
     case "analyze": {
-      const { values, positionals } = parse(argv, {});
-      if (positionals.length !== 1) fail("usage: analyze <path>");
-      return runTool("analyze_kicad", { path: positionals[0] }, values.json === true);
+      const { values, positionals } = parse(argv, { variant: { type: "string" } });
+      if (positionals.length !== 1) fail("usage: analyze <path> [--variant NAME]");
+      return runTool("analyze_kicad", { path: positionals[0], variant: values.variant }, values.json === true);
     }
     case "suggest": {
       const { values, positionals } = parse(argv, {
@@ -174,12 +186,14 @@ async function toolCommand(cmd: string, argv: string[]): Promise<number> {
         "stock-multiple": { type: "string" },
         candidates: { type: "string" },
         full: { type: "boolean" },
+        variant: { type: "string" },
       });
-      if (positionals.length !== 1) fail("usage: suggest <path> [--qty N]");
+      if (positionals.length !== 1) fail("usage: suggest <path> [--qty N] [--variant NAME]");
       return runTool(
         "suggest_bom_parts",
         {
           path: positionals[0],
+          variant: values.variant,
           board_qty: int(values.qty, "qty"),
           stock_multiple: int(values["stock-multiple"], "stock-multiple"),
           max_candidates: int(values.candidates, "candidates"),
@@ -347,16 +361,40 @@ const MARK: Record<Action["status"], string> = {
   failed: "✗ failed",
 };
 
+/** A path under the home directory shown as ~/…, so the output stays short. */
+function tilde(p: string): string {
+  const home = os.homedir();
+  if (process.platform === "win32" || !home || home === "/") return p;
+  return p === home ? "~" : p.startsWith(home + path.sep) ? `~${p.slice(home.length)}` : p;
+}
+
+/** ANSI styling, applied only when writing to a colour terminal. */
+function ink(code: string, text: string): string {
+  const on = process.stdout.isTTY === true && !process.env.NO_COLOR && !process.env.JLCPCB_PLAIN && process.env.TERM !== "dumb";
+  return on ? `\u001b[${code}m${text}\u001b[0m` : text;
+}
+
+const MARK_INK: Record<Action["status"], string> = {
+  written: "32",
+  unchanged: "2",
+  removed: "32",
+  absent: "2",
+  "would-write": "33",
+  "would-remove": "33",
+  manual: "36",
+  failed: "31",
+};
+
 function printActions(actions: Action[], clients: ClientDef[]): void {
   for (const c of clients) {
     const mine = actions.filter((a) => a.client === c.id);
-    process.stdout.write(`\n${c.label}\n`);
+    process.stdout.write(`\n${ink("1", c.label)}\n`);
     if (mine.length === 0) process.stdout.write("  (nothing to do for this scope)\n");
     for (const a of mine) {
       const what = a.kind === "mcp" ? "MCP server" : "skill     ";
-      const where = a.path ? ` ${a.path}` : "";
+      const where = a.path ? ` ${tilde(a.path)}` : "";
       const firstLine = a.detail?.split("\n")[0];
-      process.stdout.write(`  ${MARK[a.status]}  ${what}${where}${firstLine && a.path ? ` — ${firstLine}` : ""}\n`);
+      process.stdout.write(`  ${ink(MARK_INK[a.status], MARK[a.status])}  ${what}${where}${firstLine && a.path ? ` — ${firstLine}` : ""}\n`);
       const rest = a.path ? a.detail?.split("\n").slice(1) : a.detail?.split("\n");
       for (const line of rest ?? []) process.stdout.write(`      ${line}\n`);
     }
@@ -387,8 +425,10 @@ async function setupCommand(argv: string[]): Promise<number> {
     const detected = new Set(detectClients(e).map((c) => c.id));
     process.stdout.write("Supported tools (id — name):\n");
     for (const c of CLIENTS) {
-      const mcp = c.mcp(scope, e)?.file ?? "(manual / other scope)";
-      const skills = c.skills(scope, e) ?? "(none — uses the MCP prompt/resource)";
+      const mcpFile = c.mcp(scope, e)?.file;
+      const skillDir = c.skills(scope, e);
+      const mcp = mcpFile ? tilde(mcpFile) : "(manual / other scope)";
+      const skills = skillDir ? tilde(skillDir) : "(none — uses the MCP prompt/resource)";
       process.stdout.write(
         `\n  ${c.id} — ${c.label}${detected.has(c.id) ? "  [detected]" : ""}\n    MCP:   ${mcp}\n    skill: ${skills}\n`,
       );
@@ -484,7 +524,7 @@ async function setupCommand(argv: string[]): Promise<number> {
     else actions.push(entry);
   }
 
-  if (!remove) process.stdout.write(`${dryRun ? "[dry run] " : ""}${plan.note}\n`);
+  if (!remove) process.stdout.write(`${dryRun ? "[dry run] " : ""}${plan.note.split(" ").map(tilde).join(" ")}\n`);
   printActions(actions, clients);
 
   const failed = actions.some((a) => a.status === "failed");
@@ -522,13 +562,20 @@ async function doctorCommand(argv: string[]): Promise<number> {
   const skill = skillSourceDir();
   add("skill files", skill !== null, skill ?? "missing — the selection guide falls back to a condensed version");
 
-  let python = "";
-  try {
-    python = execFileSync("python3", ["--version"], { encoding: "utf8" }).trim();
-  } catch {
-    // optional
+  // Optional: only import_part_to_kicad needs Python and the kicad-lcsc-manager engine.
+  const engine = checkEngine();
+  if (engine.ok) {
+    add("python (optional)", true, engine.python);
+    add(
+      "kicad-lcsc-manager (optional)",
+      engine.engine.note ? null : true,
+      `${engine.engine.version} at ${engine.engine.path}${engine.engine.note ? ` — ${engine.engine.note}` : ""}`,
+    );
+  } else {
+    const py = findPython();
+    add("python (optional)", py ? true : null, py ? `${py.command} ${py.version}` : "not found — only import_part_to_kicad needs it");
+    add("kicad-lcsc-manager (optional)", null, `${engine.error} — only import_part_to_kicad needs it`);
   }
-  add("python3 (optional)", python !== "" ? true : null, python || "not found — only import_part_to_kicad needs it");
 
   const clients: Array<{ id: string; label: string; mcp: string; skill: string }> = [];
   for (const c of detectClients(e)) {
@@ -557,11 +604,13 @@ async function doctorCommand(argv: string[]): Promise<number> {
     process.stdout.write(`${JSON.stringify({ checks, clients }, null, 2)}\n`);
   } else {
     for (const c of checks) {
-      process.stdout.write(`${c.ok === null ? "-" : c.ok ? "✓" : "✗"} ${c.name}: ${c.detail}\n`);
+      const mark = c.ok === null ? ink("2", "-") : c.ok ? ink("32", "✓") : ink("31", "✗");
+      process.stdout.write(`${mark} ${ink("1", c.name)}: ${c.detail.split(" ").map((w) => w.replace(/^(\(?)(\/.*)$/, (_m, pre: string, p: string) => pre + tilde(p))).join(" ")}\n`);
     }
-    process.stdout.write("\nDetected tools (user scope):\n");
+    process.stdout.write(`\n${ink("1", "Detected tools (user scope):")}\n`);
     if (clients.length === 0) process.stdout.write("  none\n");
-    for (const c of clients) process.stdout.write(`  ${c.label}: MCP ${c.mcp}, skill ${c.skill}\n`);
+    const state = (v: string): string => ink(v === "installed" ? "32" : v === "not installed" ? "33" : "2", v);
+    for (const c of clients) process.stdout.write(`  ${c.label}: MCP ${state(c.mcp)}, skill ${state(c.skill)}\n`);
     process.stdout.write(`\nConfigure with \`${BIN} setup\`. Docs: https://github.com/${REPO}\n`);
   }
   return checks.some((c) => c.ok === false) ? 1 : 0;
