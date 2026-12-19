@@ -185,9 +185,23 @@ Tools (names exact):
 | `search_passives` | `kind` enum resistor/capacitor, `value` str ("10k", "100nF"), `package?`, `limit?` | parse value via kicad/value.ts parseValue, then parametric search |
 | `get_part` | `lcsc` str | getPart + full detail incl. price breaks, attributes |
 | `find_alternatives` | `lcsc` str, `limit?` | getPart → build a BomLine-like probe from its class/specs/package → rank others, exclude itself |
-| `analyze_kicad` | `path` str (.kicad_sch or BOM .csv), | read file (fs), parse, groupBom → BOM lines table |
-| `suggest_bom_parts` | `path?` str OR `bom_lines?` array of {value, package?, qty?, class?}, `board_qty?` int (default 10), `stock_multiple?`, `max_candidates?` | full suggestForBom + estimateCost |
+| `analyze_kicad` | `path` str (.kicad_sch, BOM .csv, .kicad_pro or project dir) | resolve path (src/paths.ts), read file, parse, groupBom → BOM lines table |
+| `suggest_bom_parts` | `path?` str OR `bom_lines?` array of {value, package?, qty?, class?}, `board_qty?` int (default 10), `stock_multiple?`, `max_candidates?`, `detail?` enum compact/full (default compact) | full suggestForBom + estimateCost; compact = chosen part + ≤2 trimmed alternatives per line |
 | `estimate_assembly_cost` | `parts` array of {lcsc, qty_per_board}, `board_qty` | getPart each → CostBreakdown |
+
+Cross-client rules (added in 0.3.0):
+
+- **Paths never depend on cwd.** `src/paths.ts` resolves a relative path
+  against cwd, `$JLCPCB_PROJECT_DIR`, then the client's MCP roots; a project
+  directory or `.kicad_pro` maps to the root schematic.
+- **Annotations.** Lookup tools carry `readOnlyHint: true`; only
+  `import_part_to_kicad` is a write.
+- **Doctrine without skills.** `src/guide.ts` serves `skills/jlcpcb-parts`
+  as resources `jlcpcb://guide/part-selection` / `jlcpcb://guide/heuristics`
+  and prompts `pick_parts` / `find_substitute`.
+- **CLI.** `src/index.ts` with arguments dispatches to `src/cli/main.ts`
+  (`setup`, `doctor`, one command per tool); tool commands call the real
+  server in-process, so output is identical to MCP.
 
 Response format: every tool returns ONE text content block containing a short
 human-readable summary line, then a fenced ```json block with the machine data
@@ -201,7 +215,7 @@ for tests. Tests in `tests/server/`: build server with a stub client (inject via
 constructor arg), call tools through `server` test transport
 (`InMemoryTransport.createLinkedPair()` from the SDK) and assert JSON payload shape.
 
-## Module E — `.claude/skills/jlcpcb-parts/SKILL.md` (selection skill)  [owner: agent-skill]
+## Module E — `skills/jlcpcb-parts/SKILL.md` (selection skill; `.claude/skills` and `.agents/skills` symlink to it)  [owner: agent-skill]
 
 Frontmatter: `name: jlcpcb-parts`, `description:` one line covering triggers
 (choosing JLCPCB/LCSC parts, BOM sourcing, KiCad BOM matching, assembly cost).

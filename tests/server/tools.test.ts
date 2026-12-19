@@ -416,6 +416,35 @@ describe("find_alternatives", () => {
     }
   });
 
+  it("lists same-part-number sources first and flags family siblings as unverified", async () => {
+    const stub = new StubClient();
+    const ic = (lcscId: number, mfr: string, over: Partial<Part> = {}): Part =>
+      makePart({
+        lcscId,
+        mfr,
+        description: "Voltage Regulators - Linear, Low Drop Out (LDO) Regulators SOT-223",
+        package: "SOT-223",
+        category: "Power Management (PMIC)",
+        subcategory: "Voltage Regulators - Linear, Low Drop Out (LDO) Regulators",
+        attributes: undefined,
+        ...over,
+      });
+    stub.addPart(ic(6186, "AMS1117-3.3"));
+    stub.searchComponentsResult = [
+      ic(6186, "AMS1117-3.3"),
+      ic(6187, "AMS1117-5.0", { tier: "basic", stock: 9_000_000 }), // best score, wrong voltage
+      ic(347222, "ams1117-3.3 ", { tier: "extended", stock: 500_000 }), // same MPN, second source
+    ];
+    const client = await setup(stub);
+
+    const { data, summary } = splitResult(await callTool(client, "find_alternatives", { lcsc: "C6186" }));
+
+    expect(data.alternatives.map((a: any) => a.lcsc)).toEqual(["C347222", "C6187"]);
+    expect(summary).toContain("top: C347222");
+    expect(data.alternatives[0].warnings.some((w: string) => w.startsWith("different part number"))).toBe(false);
+    expect(data.alternatives[1].warnings[0]).toMatch(/^different part number \(AMS1117-5\.0 vs AMS1117-3\.3\)/);
+  });
+
   it("falls back to text search by mfr for non-passives", async () => {
     const stub = new StubClient();
     const target = stub.addPart(
@@ -659,6 +688,7 @@ describe("suggest_bom_parts", () => {
     const res = await callTool(client, "suggest_bom_parts", {
       bom_lines: [{ value: "10k", package: "0603", qty: 2, class: "resistor" }],
       board_qty: 10,
+      detail: "full", // reasons/score/candidates are only in the full shape
     });
     const { summary, data } = splitResult(res);
 

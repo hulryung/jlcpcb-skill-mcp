@@ -15,8 +15,31 @@ Use this skill whenever the user is:
 - Estimating assembly cost (component cost + loading fees) for N boards.
 
 Do NOT hand-pick parts from memory. Part numbers, stock, prices, and tier
-status change constantly — always go through the MCP tools below, and re-verify
+status change constantly — always go through the tools below, and re-verify
 immediately before the user actually orders.
+
+### How to reach the tools
+
+- **MCP (preferred).** The `jlcpcb-parts` MCP server provides the tools named
+  in this document (`analyze_kicad`, `suggest_bom_parts`, …). Depending on the
+  client they may appear with a prefix (e.g. `mcp__jlcpcb-parts__get_part`).
+- **Shell fallback.** If those tools are not available in this session, the
+  same operations exist as a command-line program — run it instead of
+  guessing:
+
+  ```bash
+  npx -y github:hulryung/jlcpcb-skill-mcp analyze <path>
+  npx -y github:hulryung/jlcpcb-skill-mcp suggest <path> --qty 20 --json
+  npx -y github:hulryung/jlcpcb-skill-mcp part C25804 --json
+  npx -y github:hulryung/jlcpcb-skill-mcp --help        # all commands
+  ```
+
+  (`jlcpcb-parts <command>` when it is installed on PATH.) `--json` prints
+  exactly the JSON the MCP tool returns. To have the user install the MCP
+  server for their tool: `npx -y github:hulryung/jlcpcb-skill-mcp setup`.
+- **Paths.** Always pass **absolute** paths (a `.kicad_sch`, a BOM `.csv`, or
+  the KiCad project directory). The server often runs in a different working
+  directory than the project.
 
 ## 2. Core facts
 
@@ -66,6 +89,10 @@ Apply in this order — earlier criteria dominate later ones:
    (need = board_qty × qty_per_board). For passives additionally demand
    **>10k absolute stock** — anything thinner can vanish between quoting and
    ordering. Stock < need is a hard "stock risk" warning; stock ≤ 0 disqualifies.
+   **`stockUnknown: true` is different from zero:** the data source returned
+   no stock figure for that part. Keep the part (basic parts are almost always
+   stocked), show its stock as "unknown" — never as 0 or a guessed number —
+   and list it in the risks as "confirm stock on JLCPCB before ordering".
 3. **Price at the needed quantity.** Compare candidates at the same quantity
    using their price breaks. Price is a tiebreaker after tier and stock, not
    the lead criterion.
@@ -104,7 +131,11 @@ Component-type guidance:
    pre-assigned LCSC fields.
 2. **`suggest_bom_parts`** — pass the same `path` (or explicit `bom_lines`)
    plus `board_qty` (ask the user; default 10). Optionally `stock_multiple`
-   (default 5) and `max_candidates` (default 5). Read the per-line status:
+   (default 5) and `max_candidates` (default 5). The default output is compact
+   (the chosen part plus up to two alternatives per line); pass
+   `detail: "full"` only when you need every candidate with scores and
+   reasons — for one line, `find_alternatives` is cheaper. Read the per-line
+   status:
    - `matched` — accept the chosen candidate; skim its warnings.
    - `preassigned` — the schematic pinned an LCSC number. Keep it, but relay
      any low-stock or extended-fee warnings; suggest a basic swap if one exists.

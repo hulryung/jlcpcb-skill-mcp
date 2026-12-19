@@ -14,6 +14,7 @@ import {
   partBrief,
   plural,
   type ToolDeps,
+  READ_ONLY_REMOTE,
 } from "./common.js";
 
 export function registerFindAlternatives(server: McpServer, deps: ToolDeps): void {
@@ -31,6 +32,7 @@ export function registerFindAlternatives(server: McpServer, deps: ToolDeps): voi
           .optional()
           .describe("Max alternatives to return, clamped to 1-50 (default 5)"),
       },
+      annotations: READ_ONLY_REMOTE,
     },
     async ({ lcsc, limit }) => {
       try {
@@ -104,10 +106,30 @@ export function registerFindAlternatives(server: McpServer, deps: ToolDeps): voi
             if (sameCategory.length > 0) others = sameCategory;
           }
         }
-        const candidates = rankCandidates(line, others, {
+        let candidates = rankCandidates(line, others, {
           ...DEFAULT_SUGGEST_OPTIONS,
-          maxCandidates,
-        }).slice(0, maxCandidates);
+          maxCandidates: Math.max(maxCandidates, others.length),
+        });
+        // Passives are matched on parsed value, so any survivor is a real
+        // substitute. Everything else comes from a text search on the MPN,
+        // which also returns family siblings (AMS1117-5.0 for AMS1117-3.3).
+        // Only the same part number from another source is a known drop-in:
+        // list those first and say so plainly about the rest.
+        if (cls !== "resistor" && cls !== "capacitor" && target.mfr.trim() !== "") {
+          const wanted = normalizeMpn(target.mfr);
+          const same = candidates.filter((c) => normalizeMpn(c.part.mfr) === wanted);
+          const different = candidates
+            .filter((c) => normalizeMpn(c.part.mfr) !== wanted)
+            .map((c) => ({
+              ...c,
+              warnings: [
+                `different part number (${c.part.mfr || "unknown"} vs ${target.mfr}) — not a verified drop-in; compare the datasheets`,
+                ...c.warnings,
+              ],
+            }));
+          candidates = [...same, ...different];
+        }
+        candidates = candidates.slice(0, maxCandidates);
 
         if (candidates.length === 0) {
           return ok(
@@ -125,6 +147,11 @@ export function registerFindAlternatives(server: McpServer, deps: ToolDeps): voi
       }
     }
   );
+}
+
+/** "AMS1117-3.3 " and "ams1117-3.3" are the same part number. */
+function normalizeMpn(mpn: string): string {
+  return mpn.trim().toUpperCase().replace(/\s+/g, "");
 }
 
 /** Best-effort class from catalog category/description (Parts carry no ComponentClass). */

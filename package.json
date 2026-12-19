@@ -1,15 +1,40 @@
 {
   "name": "jlcpcb-skill-mcp",
-  "version": "0.2.0",
-  "description": "MCP server + Claude skill for JLCPCB/LCSC part search, KiCad BOM analysis, and assembly-cost-aware part suggestion",
+  "version": "0.3.0",
+  "description": "JLCPCB/LCSC part selection for KiCad: MCP server, CLI and agent skill — part search, BOM analysis and assembly-cost-aware suggestions for Claude Code, Codex, Cursor, Copilot, Gemini CLI and other AI coding tools",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "jlcpcb",
+    "lcsc",
+    "kicad",
+    "pcb",
+    "bom",
+    "agent-skill",
+    "claude",
+    "codex",
+    "cursor",
+    "copilot",
+    "gemini"
+  ],
+  "homepage": "https://hulryung.github.io/jlcpcb-skill-mcp/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hulryung/jlcpcb-skill-mcp.git"
+  },
   "type": "module",
   "license": "MIT",
   "bin": {
-    "jlcpcb-parts-mcp": "dist/index.js"
+    "jlcpcb-skill-mcp": "dist-plugin/index.mjs",
+    "jlcpcb-parts-mcp": "dist-plugin/index.mjs",
+    "jlcpcb-parts": "dist-plugin/index.mjs"
   },
-  "main": "dist/index.js",
   "files": [
-    "dist"
+    "dist-plugin",
+    "scripts/kicad_import.py",
+    "skills",
+    "gemini-extension.json",
+    ".claude-plugin"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -21,7 +46,9 @@
     "dev": "tsx src/index.ts",
     "demo": "tsx scripts/demo.ts",
     "db:update": "tsx scripts/update-db.ts",
-    "build:d1-db": "tsx scripts/build-d1-db.ts"
+    "build:d1-db": "tsx scripts/build-d1-db.ts",
+    "prepublishOnly": "npm run typecheck && npm test && npm run bundle",
+    "smoke": "node scripts/smoke-mcp.mjs"
   },
   "engines": {
     "node": ">=18"

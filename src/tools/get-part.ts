@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { err, errorMessage, stockLabel, formatUsd, ok, type ToolDeps } from "./common.js";
+import { err, errorMessage, stockLabel, formatUsd, ok, type ToolDeps, READ_ONLY_REMOTE } from "./common.js";
 
 export function registerGetPart(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
@@ -12,6 +12,7 @@ export function registerGetPart(server: McpServer, deps: ToolDeps): void {
       inputSchema: {
         lcsc: z.string().describe('LCSC part number, e.g. "C25804" (bare digits also accepted)'),
       },
+      annotations: READ_ONLY_REMOTE,
     },
     async ({ lcsc }) => {
       try {

@@ -8,6 +8,37 @@ import path from "node:path";
 import type { BomLine, Candidate, ComponentClass, KicadComponent, LineSuggestion, Part } from "../types.js";
 import type { PartSearcher } from "../engine/index.js";
 import { groupBom, listSheetFiles, parseBomCsv, parseSchematic } from "../kicad/index.js";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { fileURLToPath } from "node:url";
+import { pickSchematic, resolveExisting, type BasesProvider } from "../paths.js";
+
+export type { BasesProvider } from "../paths.js";
+
+/**
+ * The connected client's MCP roots (workspace folders) as local paths, for
+ * resolving relative paths. Empty when the client does not support roots.
+ */
+export function clientRoots(server: McpServer): BasesProvider {
+  return async () => {
+    if (!server.server.getClientCapabilities()?.roots) return [];
+    const { roots } = await server.server.listRoots(undefined, { timeout: 3000 });
+    const out: string[] = [];
+    for (const r of roots) {
+      if (!r.uri.startsWith("file://")) continue;
+      try {
+        out.push(fileURLToPath(r.uri));
+      } catch {
+        // skip malformed root URIs
+      }
+    }
+    return out;
+  };
+}
+
+/** Annotations shared by the catalog-lookup tools (read-only, hits the network). */
+export const READ_ONLY_REMOTE = { readOnlyHint: true, openWorldHint: true } as const;
+/** Annotations for tools that only read local files. */
+export const READ_ONLY_LOCAL = { readOnlyHint: true, openWorldHint: false } as const;
 
 /** What the server needs from a JLC client — JlcClient satisfies this. */
 export type JlcClientLike = PartSearcher & {
@@ -135,6 +166,66 @@ export function candidateBrief(c: Candidate) {
   };
 }
 
+const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+/**
+ * Warnings worth repeating per line in compact output. The tier and the
+ * stockUnknown flag already say "extended fee" and "stock unknown", and the
+ * BOM-level notes list both once.
+ */
+function compactWarnings(c: Candidate): string[] {
+  return c.warnings.filter((w) => !w.startsWith("extended part") && !w.startsWith("stock unknown"));
+}
+
+/** A runner-up in compact output: enough to compare, no prose. */
+export function candidateCompact(c: Candidate) {
+  const warnings = compactWarnings(c);
+  return {
+    lcsc: c.part.lcsc,
+    mfr: c.part.mfr,
+    package: c.part.package,
+    tier: c.part.tier,
+    stock: c.part.stock,
+    ...(c.part.stockUnknown ? { stockUnknown: true } : {}),
+    unitPriceAtQty: c.unitPriceAtQty,
+    ...(warnings.length > 0 ? { warnings } : {}),
+  };
+}
+
+/**
+ * Compact line (~0.5 kB): the chosen part with a clipped description, its
+ * line cost and the warnings that need action, plus up to two trimmed
+ * runners-up. Keeps a 100-line BOM inside typical tool-output limits;
+ * `detail: "full"` returns suggestionBrief (scores, reasons, every candidate).
+ */
+export function suggestionCompact(s: LineSuggestion) {
+  const c = s.chosen;
+  const chosen = c
+    ? {
+        ...candidateCompact(c),
+        description: clip(c.part.description, 80),
+        lineCost: c.lineCost,
+      }
+    : undefined;
+  const others = s.candidates.filter((x) => x !== c).slice(0, 2).map(candidateCompact);
+  const l = s.line;
+  return {
+    line: {
+      references: l.references,
+      qtyPerBoard: l.qtyPerBoard,
+      value: l.value,
+      package: l.package,
+      class: l.componentClass,
+      ...(l.lcsc ? { lcsc: l.lcsc } : {}),
+      ...(l.dnp ? { dnp: true } : {}),
+    },
+    status: s.status,
+    chosen,
+    ...(others.length > 0 ? { alternatives: others } : {}),
+    notes: s.notes,
+  };
+}
+
 export function lineBrief(line: BomLine) {
   return {
     references: line.references,
@@ -220,15 +311,23 @@ async function loadSchematicComponents(
   return components;
 }
 
-export async function loadBomLinesFromFile(inputPath: string): Promise<LoadResult> {
-  const abs = path.resolve(process.cwd(), inputPath);
+export async function loadBomLinesFromFile(
+  inputPath: string,
+  bases?: BasesProvider,
+): Promise<LoadResult> {
+  const found = await resolveExisting(inputPath, bases);
+  if (!found.ok) return found;
+  // A project directory or .kicad_pro is accepted and mapped to its root sheet.
+  const picked = pickSchematic(found.path);
+  if (!picked.ok) return picked;
+  const abs = picked.path;
   const lower = abs.toLowerCase();
   const isSch = lower.endsWith(".kicad_sch");
   const isCsv = lower.endsWith(".csv");
   if (!isSch && !isCsv) {
     return {
       ok: false,
-      message: `Unsupported file type: "${path.basename(abs)}" — expected a KiCad schematic (.kicad_sch) or a KiCad BOM CSV export (.csv).`,
+      message: `Unsupported file type: "${path.basename(abs)}" — expected a KiCad schematic (.kicad_sch), a KiCad BOM CSV export (.csv), or a KiCad project directory / .kicad_pro.`,
     };
   }
   let text: string;
