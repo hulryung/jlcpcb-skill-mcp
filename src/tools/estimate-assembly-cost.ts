@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Candidate, LineSuggestion, Part } from "../types.js";
 import { estimateCost, unitPriceAtQty } from "../engine/index.js";
-import { err, errorMessage, formatUsd, ok, type ToolDeps } from "./common.js";
+import { err, errorMessage, formatUsd, ok, type ToolDeps, READ_ONLY_REMOTE } from "./common.js";
 
 export function registerEstimateAssemblyCost(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
@@ -27,6 +27,7 @@ export function registerEstimateAssemblyCost(server: McpServer, deps: ToolDeps):
           .describe("The chosen parts to cost"),
         board_qty: z.number().int().positive().describe("Number of boards to assemble"),
       },
+      annotations: READ_ONLY_REMOTE,
     },
     async ({ parts, board_qty }) => {
       try {
@@ -52,7 +53,9 @@ export function registerEstimateAssemblyCost(server: McpServer, deps: ToolDeps):
           const needed = board_qty * qty_per_board;
           const unit = unitPriceAtQty(part, needed);
           const warnings: string[] = [];
-          if (part.stock < needed) {
+          if (part.stockUnknown) {
+            warnings.push("stock unknown — confirm availability on JLCPCB");
+          } else if (part.stock < needed) {
             warnings.push(`stock ${part.stock} below needed ${needed}`);
           }
           if (part.tier === "extended") warnings.push("+$3 loading fee (extended)");
@@ -84,6 +87,7 @@ export function registerEstimateAssemblyCost(server: McpServer, deps: ToolDeps):
             mfr: part.mfr,
             tier: part.tier,
             stock: part.stock,
+            ...(part.stockUnknown ? { stockUnknown: true } : {}),
             qtyPerBoard: qty_per_board,
             needed,
             unitPriceAtQty: unit,

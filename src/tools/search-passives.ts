@@ -8,10 +8,11 @@ import {
   errorMessage,
   formatFarads,
   formatOhms,
-  formatStock,
+  stockLabel,
   ok,
   partBrief,
   type ToolDeps,
+  READ_ONLY_REMOTE,
 } from "./common.js";
 
 export function registerSearchPassives(server: McpServer, deps: ToolDeps): void {
@@ -34,6 +35,7 @@ export function registerSearchPassives(server: McpServer, deps: ToolDeps): void 
           .describe('Chip package filter, e.g. "0402", "0603", "0805", "1206"'),
         limit: z.number().int().optional().describe("Max results, clamped to 1-50 (default 10)"),
       },
+      annotations: READ_ONLY_REMOTE,
     },
     async ({ kind, value, package: pkg, limit }) => {
       let parsed: ParsedValue;
@@ -92,7 +94,7 @@ function passivesResult(
   }
   const top = parts[0];
   return ok(
-    `${parts.length} ${kind}${parts.length === 1 ? "" : "s"} found for ${where} — top: ${top.lcsc} (${top.tier}, ${formatStock(top.stock)} stock)`,
+    `${parts.length} ${kind}${parts.length === 1 ? "" : "s"} found for ${where} — top: ${top.lcsc} (${top.tier}, ${stockLabel(top)})`,
     { kind, value, parsed, parts: parts.map(partBrief) }
   );
 }

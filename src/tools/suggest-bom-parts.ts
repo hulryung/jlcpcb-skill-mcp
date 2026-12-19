@@ -9,9 +9,12 @@ import {
   err,
   errorMessage,
   formatUsd,
+  READ_ONLY_REMOTE,
+  clientRoots,
   loadBomLinesFromFile,
   ok,
   suggestionBrief,
+  suggestionCompact,
   type ToolDeps,
 } from "./common.js";
 
@@ -39,7 +42,7 @@ export function registerSuggestBomParts(server: McpServer, deps: ToolDeps): void
           .string()
           .optional()
           .describe(
-            "Path to a .kicad_sch or BOM .csv (mutually exclusive with bom_lines). Relative paths resolve against the server's working directory."
+            "Path to a .kicad_sch, a BOM .csv, or a KiCad project directory / .kicad_pro (mutually exclusive with bom_lines). Prefer an absolute path; relative paths are tried against the server's working directory, $JLCPCB_PROJECT_DIR and the client's workspace roots."
           ),
         bom_lines: z
           .array(bomLineRow)
@@ -66,9 +69,16 @@ export function registerSuggestBomParts(server: McpServer, deps: ToolDeps): void
           .describe(
             `Ranked candidates kept per line, clamped to 1-50 (default ${DEFAULT_SUGGEST_OPTIONS.maxCandidates})`
           ),
+        detail: z
+          .enum(["compact", "full"])
+          .optional()
+          .describe(
+            'Output size. "compact" (default): the chosen part in full plus up to 2 trimmed alternatives per line — fits large BOMs in one response. "full": every ranked candidate with reasons and warnings (large; use for a few lines, or call find_alternatives on the lines you care about).'
+          ),
       },
+      annotations: READ_ONLY_REMOTE,
     },
-    async ({ path: inputPath, bom_lines, board_qty, stock_multiple, max_candidates }) => {
+    async ({ path: inputPath, bom_lines, board_qty, stock_multiple, max_candidates, detail }) => {
       if ((inputPath && bom_lines) || (!inputPath && !bom_lines)) {
         return err(
           "Provide exactly one of 'path' (KiCad schematic or BOM CSV) or 'bom_lines' (inline rows)."
@@ -79,7 +89,7 @@ export function registerSuggestBomParts(server: McpServer, deps: ToolDeps): void
       let file: string | undefined;
       let fileWarnings: string[] = [];
       if (inputPath) {
-        const loaded = await loadBomLinesFromFile(inputPath);
+        const loaded = await loadBomLinesFromFile(inputPath, clientRoots(server));
         if (!loaded.ok) return err(loaded.message);
         lines = loaded.lines;
         file = loaded.file;
@@ -115,7 +125,10 @@ export function registerSuggestBomParts(server: McpServer, deps: ToolDeps): void
         return ok(summary, {
           file,
           boardQty: opts.boardQty,
-          lines: result.lines.map(suggestionBrief),
+          lines:
+            detail === "full"
+              ? result.lines.map(suggestionBrief)
+              : result.lines.map(suggestionCompact),
           cost: result.cost,
           notes: [...fileWarnings, ...result.notes],
         });

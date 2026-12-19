@@ -4,7 +4,8 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { err, errorMessage, ok } from "./common.js";
+import { clientRoots, err, errorMessage, ok } from "./common.js";
+import { resolveExisting } from "../paths.js";
 
 const MARKER = "__RESULT__";
 
@@ -43,7 +44,7 @@ export function registerImportPart(server: McpServer): void {
         project_dir: z
           .string()
           .describe(
-            "KiCad project directory (or a .kicad_pro path). Library files are written under it (libs/lcsc/...) and registered in its lib tables.",
+            "KiCad project directory (or a .kicad_pro path) — must exist; prefer an absolute path. Library files are written under it (libs/lcsc/...) and registered in its lib tables.",
           ),
         include: z
           .array(z.enum(["symbol", "footprint", "model_3d"]))
@@ -58,6 +59,7 @@ export function registerImportPart(server: McpServer): void {
           .optional()
           .describe("Path to a kicad-lcsc-manager checkout, if not auto-detected"),
       },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
     async (input) => {
       try {
@@ -79,7 +81,15 @@ export function registerImportPart(server: McpServer): void {
           return err("python3 is required for import_part_to_kicad but was not found on PATH.");
         }
 
-        const args = [script, "--project", input.project_dir, "--lcsc", ...ids];
+        // Same cwd-independent resolution as the KiCad readers: a relative
+        // project_dir must not silently land in the server's own directory.
+        const project = await resolveExisting(input.project_dir, clientRoots(server));
+        if (!project.ok) {
+          return err(`KiCad project not found: ${project.message.replace(/^File not found: /, "")}`);
+        }
+        const projectDir = project.path;
+
+        const args = [script, "--project", projectDir, "--lcsc", ...ids];
         const include = input.include ?? [];
         if (include.includes("symbol")) args.push("--symbol");
         if (include.includes("footprint")) args.push("--footprint");
@@ -125,7 +135,7 @@ export function registerImportPart(server: McpServer): void {
           .map((a) => (a === "model_3d" ? "3D" : a))
           .join(" + ");
         const summary =
-          `Imported ${okCount}/${results.length} part(s) into ${input.project_dir} (${assets}), registered in the project libraries` +
+          `Imported ${okCount}/${results.length} part(s) into ${projectDir} (${assets}), registered in the project libraries` +
           (failed.length ? ` — ${failed.length} failed: ${failed.map((f) => f.lcsc).join(", ")}` : "");
 
         return ok(summary, {

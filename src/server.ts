@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { JlcClient } from "./jlc/client.js";
-import { openDbIfAvailable } from "./jlc/db.js";
+import { existsSync } from "node:fs";
+import { defaultDbPath, openDbIfAvailable } from "./jlc/db.js";
 import { HybridJlcClient } from "./jlc/hybrid.js";
 import { JlcRemoteClient } from "./jlc/remote.js";
 import type { JlcClientLike, ToolDeps } from "./tools/common.js";
@@ -12,6 +13,8 @@ import { registerAnalyzeKicad } from "./tools/analyze-kicad.js";
 import { registerImportPart } from "./tools/import-part.js";
 import { registerSuggestBomParts } from "./tools/suggest-bom-parts.js";
 import { registerEstimateAssemblyCost } from "./tools/estimate-assembly-cost.js";
+import { registerGuide } from "./guide.js";
+import { SERVER_NAME, VERSION } from "./version.js";
 
 export type { JlcClientLike } from "./tools/common.js";
 
@@ -32,7 +35,21 @@ Typical workflow: analyze_kicad (parse schematic/BOM) → suggest_bom_parts (ran
 candidates + cost) → review needs_review / no_match lines with search_parts,
 search_passives, find_alternatives → estimate_assembly_cost for the final picks.
 To make a chosen part usable in a KiCad project, import_part_to_kicad fetches its
-symbol/footprint/3D model and registers them in the project's libraries.`;
+symbol/footprint/3D model and registers them in the project's libraries.
+
+File paths: pass ABSOLUTE paths to analyze_kicad / suggest_bom_parts /
+import_part_to_kicad (a project directory works too) — this server may not run
+in the project's directory.
+
+Stock: a part reported with "stockUnknown" / "stock unknown" was returned by
+the data source without a stock figure. That is not zero stock, but it is not
+confirmed either — tell the user to check it on JLCPCB before ordering.
+
+Never pick part numbers from memory: tier, stock and price change constantly.
+The full selection doctrine (ranking rules, per-component guidance, output
+format) is available as the resource jlcpcb://guide/part-selection and through
+the "pick_parts" prompt — read it before presenting a BOM if you have not
+loaded an equivalent skill.`;
 
 /**
  * Default data source, in priority order:
@@ -49,12 +66,20 @@ function defaultClient(): JlcClientLike {
   return api;
 }
 
+/** Human-readable name of the parts data source defaultClient() will pick. */
+export function dataSourceLabel(): string {
+  const dbPath = process.env.JLCPCB_PARTS_DB || defaultDbPath();
+  if (existsSync(dbPath)) return `local DB (${dbPath}) + live API verify`;
+  if (process.env.JLCPCB_API_URL) return `hosted API (${process.env.JLCPCB_API_URL})`;
+  return "live jlcsearch API";
+}
+
 export function buildServer(deps: BuildServerDeps = {}): McpServer {
   const client: JlcClientLike = deps.client ?? defaultClient();
   const toolDeps: ToolDeps = { client };
 
   const server = new McpServer(
-    { name: "jlcpcb-parts", version: "0.2.0" },
+    { name: SERVER_NAME, version: VERSION },
     { instructions: INSTRUCTIONS }
   );
 
@@ -66,6 +91,7 @@ export function buildServer(deps: BuildServerDeps = {}): McpServer {
   registerImportPart(server);
   registerSuggestBomParts(server, toolDeps);
   registerEstimateAssemblyCost(server, toolDeps);
+  registerGuide(server);
 
   return server;
 }

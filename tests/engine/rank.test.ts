@@ -343,3 +343,32 @@ describe("candidateForPart (lenient evaluation for preassigned parts)", () => {
     expect(cand.score).toBeCloseTo(WEIGHT_TIER_PREFERRED + WEIGHT_STOCK_ADEQUACY_MAX + WEIGHT_PRICE_MAX, 6);
   });
 });
+
+describe("unknown stock (source reported none)", () => {
+  const unknownBasic = () => makePart({ tier: "basic", stock: 0, stockUnknown: true });
+
+  it("keeps an unknown-stock part instead of dropping it as out of stock", () => {
+    const ranked = rankCandidates(makeLine(), [unknownBasic()], OPTS);
+    expect(ranked).toHaveLength(1);
+    expect(ranked[0].warnings.some((w) => w.startsWith("stock unknown"))).toBe(true);
+    expect(ranked[0].reasons.some((r) => /in stock/.test(r))).toBe(false);
+  });
+
+  it("still drops a part whose stock is a reported zero", () => {
+    expect(rankCandidates(makeLine(), [makePart({ stock: 0 })], OPTS)).toHaveLength(0);
+  });
+
+  it("ranks an unknown-stock basic part above a deeply stocked extended part", () => {
+    const basic = unknownBasic();
+    const extended = makePart({ tier: "extended", stock: 50_000_000, unitPrice: 0.001, priceBreaks: [] });
+    const ranked = rankCandidates(makeLine(), [extended, basic], OPTS);
+    expect(ranked[0].part.lcsc).toBe(basic.lcsc);
+  });
+
+  it("ranks a known-stocked basic part above an unknown-stock basic part", () => {
+    const unknown = unknownBasic();
+    const known = makePart({ tier: "basic", stock: 1_000_000 });
+    const ranked = rankCandidates(makeLine(), [unknown, known], OPTS);
+    expect(ranked[0].part.lcsc).toBe(known.lcsc);
+  });
+});

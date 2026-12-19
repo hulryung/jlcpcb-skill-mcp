@@ -53,8 +53,21 @@ function tierMatches(partTier: PartTier, wanted: PartTier | undefined): boolean 
   return partTier === "basic" || partTier === "preferred";
 }
 
+/**
+ * A fee-free (basic/preferred) part whose stock the source did not report must
+ * not sort to the bottom and fall off the `limit` cut — it is usually the part
+ * the caller wants. It sorts ahead; consumers see `stockUnknown` and warn.
+ */
+function stockSortKey(p: Part): number {
+  if (p.stockUnknown && p.tier !== "extended") return Number.POSITIVE_INFINITY;
+  return p.stock;
+}
+
 function byStockDesc(a: Part, b: Part): number {
-  return b.stock - a.stock;
+  const ka = stockSortKey(a);
+  const kb = stockSortKey(b);
+  if (ka === kb) return 0;
+  return kb > ka ? 1 : -1;
 }
 
 /** Relative spec check guarding against server-side param drift. */
@@ -386,7 +399,7 @@ function mergeParts(existing: Part | undefined, incoming: Part): Part {
     incoming.priceBreaks.length >= existing.priceBreaks.length
       ? [incoming, existing]
       : [existing, incoming];
-  return {
+  const merged: Part = {
     ...rich,
     description: rich.description || poor.description,
     category: rich.category ?? poor.category,
@@ -394,6 +407,10 @@ function mergeParts(existing: Part | undefined, incoming: Part): Part {
     attributes: rich.attributes ?? poor.attributes,
     stock: Math.max(rich.stock, poor.stock),
   };
+  // Stock is known as soon as either row reported it.
+  if (rich.stockUnknown && poor.stockUnknown) merged.stockUnknown = true;
+  else delete merged.stockUnknown;
+  return merged;
 }
 
 /** 10000 → "10k", 4700 → "4.7k", 1000000 → "1M", 470 → "470" (fallback query text). */

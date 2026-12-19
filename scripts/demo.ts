@@ -44,7 +44,7 @@ for (const ls of suggestion.lines as LineSuggestion[]) {
     `| ${ls.line.references.join(" ")} | ${ls.line.qtyPerBoard} | ${ls.line.value} | ${
       ls.line.package ?? ""
     } | ${p?.lcsc ?? "—"} | ${p?.mfr ?? "—"} | ${p?.tier ?? "—"} | ${
-      p ? p.stock.toLocaleString() : "—"
+      p ? (p.stockUnknown ? "unknown" : p.stock.toLocaleString()) : "—"
     } | ${money(c?.unitPriceAtQty)} | ${money(c?.lineCost)} | ${ls.status} |`,
   );
 }

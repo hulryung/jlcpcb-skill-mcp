@@ -4,6 +4,23 @@ Base URL: `https://jlcsearch.tscircuit.com`. No auth. All probes below were run
 live with curl on 2026-07-17; sample JSON is verbatim (trimmed to a few rows).
 Recorded fixtures for tests live in `tests/fixtures/jlc/`.
 
+## Drift observed 2026-12-19
+
+Re-probed live; two response changes broke Basic-first suggestion and are now
+handled in `src/jlc/normalize.ts` / `src/engine/rank.ts`:
+
+- **`stock: null` (with `in_stock: false`) on most rows**, including the Basic
+  passives (`C25804`, `C23186`, `C14663`) on `/resistors`, `/capacitors`,
+  `/components/list.json` and `/api/search`. Those rows also come without
+  `attributes`/`description`. Null means *not reported*, not zero: it is
+  normalized to `stock: 0, stockUnknown: true`, kept by the ranker (no stock
+  score, plus a "stock unknown" warning) instead of dropped as out of stock.
+- **`price` on `/components/list.json` is a compact range string**,
+  `"1-49:0.2094,50-149:0.1633,…,5000-:0.1117"`, not a JSON array string.
+  `parsePriceBreaks` accepts both.
+
+The samples below are the 2026-07-17 shapes.
+
 ## Summary of findings
 
 | Question | Answer |

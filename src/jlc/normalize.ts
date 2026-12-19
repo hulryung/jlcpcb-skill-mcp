@@ -37,6 +37,8 @@ export function parsePriceBreaks(price: unknown): PriceBreak[] {
     if (text === "") return [];
     const asNumber = Number(text);
     if (Number.isFinite(asNumber)) return parsePriceBreaks(asNumber);
+    const ranged = parseRangeString(text);
+    if (ranged !== null) return ranged;
     try {
       return parsePriceBreaks(JSON.parse(text));
     } catch {
@@ -59,6 +61,24 @@ export function parsePriceBreaks(price: unknown): PriceBreak[] {
     return breaks;
   }
   return [];
+}
+
+/**
+ * "1-49:0.2094,50-149:0.1633,5000-:0.1117" — the compact range format
+ * /components/list.json switched to (open-ended last range has no upper
+ * bound). Returns null when the text is not in this format at all.
+ */
+function parseRangeString(text: string): PriceBreak[] | null {
+  const breaks: PriceBreak[] = [];
+  for (const chunk of text.split(",")) {
+    const m = /^\s*(\d+)\s*-\s*(\d*)\s*:\s*(\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)\s*$/.exec(chunk);
+    if (!m) return null;
+    const qFrom = Math.max(1, Number(m[1]));
+    const qTo = m[2] === "" ? null : Number(m[2]);
+    breaks.push({ qFrom, qTo, price: Number(m[3]) });
+  }
+  breaks.sort((a, b) => a.qFrom - b.qFrom);
+  return breaks;
 }
 
 function asRecord(raw: unknown, what: string): Record<string, unknown> {
@@ -98,6 +118,12 @@ function toStock(v: unknown): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
+/** null / missing / "" / non-numeric → the source did not report a stock figure. */
+function isStockUnknown(v: unknown): boolean {
+  if (v == null || v === "") return true;
+  return !Number.isFinite(typeof v === "number" ? v : Number(v));
+}
+
 function optString(v: unknown): string | undefined {
   return typeof v === "string" && v !== "" ? v : undefined;
 }
@@ -123,6 +149,7 @@ function basePart(r: Record<string, unknown>): Part {
     unitPrice: priceBreaks.length > 0 ? priceBreaks[0].price : null,
     productUrl: `https://jlcpcb.com/partdetail/C${lcscId}`,
   };
+  if (isStockUnknown(r.stock)) part.stockUnknown = true;
   const category = optString(r.category);
   const subcategory = optString(r.subcategory);
   if (category !== undefined) part.category = category;

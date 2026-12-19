@@ -295,6 +295,13 @@ export async function suggestForBom(
   }
   notes.push(...consolidationHints(suggestions));
 
+  const unknownStock = suggestions.filter((s) => s.chosen?.part.stockUnknown);
+  if (unknownStock.length > 0) {
+    notes.push(
+      `stock unknown for ${unknownStock.map(describeLine).join(", ")} — the data source reported no stock figure; confirm availability on JLCPCB before ordering`,
+    );
+  }
+
   const review = suggestions.filter((s) => s.status === "needs_review");
   if (review.length > 0) notes.push(`needs review: ${review.map(describeLine).join(", ")}`);
   const noMatch = suggestions.filter((s) => s.status === "no_match");

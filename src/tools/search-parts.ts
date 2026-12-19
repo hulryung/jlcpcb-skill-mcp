@@ -4,11 +4,12 @@ import {
   clampLimit,
   err,
   errorMessage,
-  formatStock,
+  stockLabel,
   ok,
   partBrief,
   plural,
   type ToolDeps,
+  READ_ONLY_REMOTE,
 } from "./common.js";
 
 export function registerSearchParts(server: McpServer, deps: ToolDeps): void {
@@ -42,6 +43,7 @@ export function registerSearchParts(server: McpServer, deps: ToolDeps): void {
           .describe("Only return parts with at least this much JLCPCB stock"),
         limit: z.number().int().optional().describe("Max results, clamped to 1-50 (default 10)"),
       },
+      annotations: READ_ONLY_REMOTE,
     },
     async ({ query, package: pkg, tier, min_stock, limit }) => {
       try {
@@ -60,7 +62,7 @@ export function registerSearchParts(server: McpServer, deps: ToolDeps): void {
         }
         const top = parts[0];
         return ok(
-          `${plural(parts.length, "part")} found for '${query}' — top: ${top.lcsc} (${top.tier}, ${formatStock(top.stock)} stock)`,
+          `${plural(parts.length, "part")} found for '${query}' — top: ${top.lcsc} (${top.tier}, ${stockLabel(top)})`,
           { query, parts: parts.map(partBrief) }
         );
       } catch (e) {

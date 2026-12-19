@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JLCPCB Parts MCP + Skill</title>
-<meta name="description" content="KiCad 회로에 맞는 JLCPCB/LCSC 부품을 조립 비용까지 고려해 추천하는 Claude Code 플러그인">
+<meta name="description" content="KiCad 회로에 맞는 JLCPCB/LCSC 부품을 조립 비용까지 고려해 추천하는 MCP 서버·CLI·에이전트 스킬. Claude Code, Codex, Cursor, Copilot, Gemini CLI 등에서 사용">
 <style>
 :root{
   --bg:#faf9f7; --fg:#2b2a27; --muted:#6f6b63; --line:#e4e1da;
@@ -46,6 +46,11 @@ ul{padding-left:22px;margin:10px 0}
 li{margin:5px 0}
 .demo{margin:20px 0}
 .demo img{max-width:100%;border:1px solid var(--line);border-radius:10px;display:block}
+.tablewrap{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.82rem}
+td code{background:var(--code-bg);padding:1px 5px;border-radius:4px;font-size:.86em;white-space:nowrap}
 .note{border-left:3px solid var(--accent);padding:2px 0 2px 14px;margin:14px 0;color:var(--muted);font-size:.93rem}
 footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);
   font-size:.85rem;color:var(--muted)}
@@ -62,7 +67,7 @@ footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);
     <button class="toggle" id="themeToggle" aria-label="테마 전환">◐ 테마</button>
   </div>
 
-  <p>Claude Code에서 <strong>"이 회로에 맞는 부품 골라줘"</strong> 한 마디면 회로도(<code>.kicad_sch</code>)를 분석해
+  <p>Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI 같은 AI 코딩 도구에서 <strong>"이 회로에 맞는 부품 골라줘"</strong> 한 마디면 회로도(<code>.kicad_sch</code>)를 분석해
   LCSC 부품번호를 매칭하고, 수수료 없는 basic 부품을 우선으로 재고·가격을 검토한 뒤
   추천 BOM과 예상 비용을 정리해 줍니다. 확신이 부족한 매칭은 자동 승인하지 않고 확인 요청으로 표시합니다.</p>
 
@@ -78,22 +83,52 @@ footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);
   </div>
 
   <h2 id="install">설치하는 방법</h2>
+  <p>Node.js 18 이상이 필요합니다. 명령 하나로 내 컴퓨터에 설치된 AI 도구를 찾아 MCP 서버와 부품 선정 스킬을 함께 등록합니다. 클론이나 빌드는 필요 없습니다.</p>
+  <pre><code>npx -y github:hulryung/jlcpcb-skill-mcp setup</code></pre>
+  <p>도구를 재시작한 뒤 평소처럼 말하면 됩니다. 기존 설정 항목은 유지되고, 수정하는 파일은 처음 한 번 <code>.bak</code>으로 백업됩니다. 업데이트는 같은 명령을 다시 실행하세요.</p>
+  <pre><code>npx -y github:hulryung/jlcpcb-skill-mcp setup cursor codex   # 지정한 도구만
+npx -y github:hulryung/jlcpcb-skill-mcp setup --dry-run      # 바뀔 내용만 표시
+npx -y github:hulryung/jlcpcb-skill-mcp setup --remove       # 등록 해제
+npx -y github:hulryung/jlcpcb-skill-mcp doctor               # 설치 상태 점검</code></pre>
 
-  <h3>Claude Code (권장)</h3>
-  <p>Claude Code 안에서 두 줄이면 스킬과 MCP 서버가 함께 설치됩니다. 클론이나 빌드는 필요 없습니다.</p>
+  <h3>지원 도구</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>도구</th><th>setup id</th><th>MCP 서버 등록 위치</th><th>스킬</th></tr></thead>
+    <tbody>
+      <tr><td>Claude Code</td><td><code>claude</code></td><td><code>claude mcp add</code> 사용</td><td>설치됨</td></tr>
+      <tr><td>OpenAI Codex</td><td><code>codex</code></td><td><code>~/.codex/config.toml</code></td><td>설치됨</td></tr>
+      <tr><td>Cursor</td><td><code>cursor</code></td><td><code>~/.cursor/mcp.json</code></td><td>설치됨</td></tr>
+      <tr><td>GitHub Copilot (CLI, VS Code)</td><td><code>copilot</code></td><td><code>~/.copilot/mcp-config.json</code></td><td>설치됨</td></tr>
+      <tr><td>Gemini CLI</td><td><code>gemini</code></td><td><code>~/.gemini/settings.json</code></td><td>설치됨</td></tr>
+      <tr><td>OpenCode</td><td><code>opencode</code></td><td><code>~/.config/opencode/opencode.json</code></td><td>설치됨</td></tr>
+      <tr><td>Devin</td><td><code>devin</code></td><td><code>~/.config/devin/mcp_config.json</code></td><td>설치됨</td></tr>
+      <tr><td>Windsurf</td><td><code>windsurf</code></td><td><code>~/.codeium/windsurf/mcp_config.json</code></td><td>MCP 프롬프트</td></tr>
+      <tr><td>Claude Desktop</td><td><code>claude-desktop</code></td><td><code>claude_desktop_config.json</code></td><td>MCP 프롬프트</td></tr>
+      <tr><td>Cline, Zed</td><td><code>cline</code>, <code>zed</code></td><td>붙여 넣을 설정을 출력</td><td>MCP 프롬프트</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">스킬 기능이 없는 도구에서는 서버가 같은 선정 규칙을 MCP 프롬프트 <code>pick_parts</code>와 리소스로 제공합니다. 실제로 건드릴 파일은 <code>setup --list</code>로 확인할 수 있습니다.</p>
+
+  <h3>팀과 공유하기</h3>
+  <p>보드 저장소에서 아래 명령을 실행해 생성된 설정 파일을 커밋하면, 저장소를 여는 모든 사람이 서버와 스킬을 바로 씁니다.</p>
+  <pre><code>cd ~/dev/my-board
+npx -y github:hulryung/jlcpcb-skill-mcp setup all --scope project</code></pre>
+
+  <h3>다른 설치 방법</h3>
+  <p>Claude Code 플러그인(스킬 + MCP):</p>
   <pre><code>/plugin marketplace add hulryung/jlcpcb-skill-mcp
 /plugin install jlcpcb-parts@jlcpcb-tools</code></pre>
+  <p>Gemini CLI 확장(스킬 + MCP):</p>
+  <pre><code>gemini extensions install https://github.com/hulryung/jlcpcb-skill-mcp</code></pre>
+  <p>그 밖의 MCP 클라이언트에는 직접 등록합니다 — <code>command: npx</code>, <code>args: ["-y", "github:hulryung/jlcpcb-skill-mcp"]</code>.</p>
 
-  <h3>Codex CLI</h3>
-  <p>서버 번들 파일 하나를 내려받아 등록합니다 (Node 18 이상 필요).</p>
-  <pre><code>curl -fsSL -o ~/.jlcpcb-parts.mjs \
-  https://raw.githubusercontent.com/hulryung/jlcpcb-skill-mcp/main/dist-plugin/index.mjs
-codex mcp add jlcpcb-parts -- node ~/.jlcpcb-parts.mjs</code></pre>
-  <p class="muted">등록 확인은 Codex 입력창에서 <code>/mcp</code>를 입력하면 됩니다.</p>
-
-  <h3>기타 MCP 클라이언트</h3>
-  <p>Cursor, Claude Desktop, Gemini CLI 등 stdio MCP를 지원하는 클라이언트라면 위에서 받은
-  번들 파일을 같은 방식으로 등록하면 됩니다 — <code>command: node</code>, <code>args: [번들 경로]</code>.</p>
+  <h3>MCP 없이 명령줄로</h3>
+  <p>같은 실행 파일이 CLI이기도 해서, 셸만 쓸 수 있는 에이전트나 사람이 직접 호출할 수 있습니다.</p>
+  <pre><code>npx -y github:hulryung/jlcpcb-skill-mcp suggest ~/dev/my-board --qty 50
+npx -y github:hulryung/jlcpcb-skill-mcp part C25804 --json
+npx -y github:hulryung/jlcpcb-skill-mcp --help</code></pre>
 
   <h2 id="data">부품 데이터 소스 (선택)</h2>
   <p>기본값은 공개 jlcsearch API라 별도 설정이 필요 없습니다. 팀에서 공유하거나 오프라인으로
@@ -101,12 +136,11 @@ codex mcp add jlcpcb-parts -- node ~/.jlcpcb-parts.mjs</code></pre>
 
   <h3>호스팅 카탈로그 API — 다운로드 없이 (권장)</h3>
   <p>JLCPCB 재고 부품 전체(약 693,000개)를 Cloudflare D1에 올려 둔 서버입니다. 팀원은 아무것도
-  받지 않고 URL만 지정하면 됩니다. 등록 시 환경변수 하나만 더 넣으세요:</p>
+  받지 않고 URL만 지정하면 됩니다. 설정할 때 주소를 함께 넘기세요:</p>
   <figure class="code">
-    <figcaption>Claude Code / Codex</figcaption>
-    <pre><code>claude mcp add --scope user jlcpcb-parts \
-  -e JLCPCB_API_URL=https://jlcpcb-parts-api.dkkang7484.workers.dev \
-  -- node /path/to/jlcpcb-skill-mcp/dist/index.js</code></pre>
+    <figcaption>terminal</figcaption>
+    <pre><code>npx -y github:hulryung/jlcpcb-skill-mcp setup \
+  --api-url https://jlcpcb-parts-api.dkkang7484.workers.dev</code></pre>
   </figure>
   <p class="muted">KiCad 파일 분석은 로컬에서 돌고 부품 데이터만 서버에서 옵니다. 최신 재고와
   preferred 티어는 발주 직전 <code>get_part</code>가 라이브로 확인합니다.</p>
@@ -116,11 +150,12 @@ codex mcp add jlcpcb-parts -- node ~/.jlcpcb-parts.mjs</code></pre>
   가장 완전한 결과를 얻습니다.</p>
   <figure class="code">
     <figcaption>terminal</figcaption>
-    <pre><code>npm run db:update   # 서버가 자동 감지해 하이브리드 모드로 전환</code></pre>
+    <pre><code>git clone https://github.com/hulryung/jlcpcb-skill-mcp && cd jlcpcb-skill-mcp
+npm install && npm run db:update   # 서버가 자동 감지해 하이브리드 모드로 전환</code></pre>
   </figure>
 
   <h2 id="how">사용하는 방법</h2>
-  <p>KiCad 프로젝트 디렉토리에서 Claude Code를 열고 평소처럼 말하면 됩니다.</p>
+  <p>KiCad 프로젝트 디렉토리를 AI 도구로 열고 평소처럼 말하면 됩니다.</p>
   <ul>
     <li>"이 회로에 맞는 부품 골라줘. <strong>50장 생산 기준으로.</strong>" — 전체 BOM 추천 + 비용</li>
     <li>"C25804 대체품 찾아줘" — 동일 스펙 대체 부품 탐색</li>
@@ -132,6 +167,7 @@ codex mcp add jlcpcb-parts -- node ~/.jlcpcb-parts.mjs</code></pre>
     <p><strong>알아두면 좋은 것</strong></p>
     <p>· 회로도를 수정한 뒤에는 KiCad에서 <strong>F8</strong>(Update PCB from Schematic)로 PCB에 반영하세요.</p>
     <p>· 재고와 가격은 수시로 바뀝니다 — 실제 주문 직전에 "재고 다시 확인해줘"로 재검증하세요.</p>
+    <p>· 재고가 <strong>"미상(unknown)"</strong>으로 나오는 부품은 데이터 소스가 수치를 주지 않은 것입니다. 재고 없음이 아니므로 JLCPCB에서 직접 확인하세요.</p>
     <p>· "확인 필요(needs_review)"로 표시된 부품은 데이터시트에서 풋프린트를 직접 확인한 뒤 쓰세요.</p>
   </div>
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import path from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { err, lineBrief, loadBomLinesFromFile, ok } from "./common.js";
+import { READ_ONLY_LOCAL, clientRoots, err, lineBrief, loadBomLinesFromFile, ok } from "./common.js";
 
 export function registerAnalyzeKicad(server: McpServer): void {
   server.registerTool(
@@ -14,12 +14,13 @@ export function registerAnalyzeKicad(server: McpServer): void {
         path: z
           .string()
           .describe(
-            "Path to a .kicad_sch schematic or a BOM .csv export. Relative paths resolve against the MCP server's working directory."
+            "Path to a .kicad_sch schematic, a BOM .csv export, or a KiCad project directory / .kicad_pro (its root schematic is used). Prefer an absolute path; relative paths are tried against the server's working directory, $JLCPCB_PROJECT_DIR and the client's workspace roots."
           ),
       },
+      annotations: READ_ONLY_LOCAL,
     },
     async ({ path: inputPath }) => {
-      const loaded = await loadBomLinesFromFile(inputPath);
+      const loaded = await loadBomLinesFromFile(inputPath, clientRoots(server));
       if (!loaded.ok) return err(loaded.message);
       const { file, components, lines, warnings } = loaded;
       const preassigned = lines.filter((l) => l.lcsc).length;

@@ -143,6 +143,9 @@ function normalizePackage(pkg: string): string {
   return m ? m[1] : p;
 }
 
+export const STOCK_UNKNOWN_WARNING =
+  "stock unknown — data source reported no stock figure; confirm availability on JLCPCB before ordering";
+
 /** Chip-size packages must match exactly; anything else risks a wrong reel. */
 export const STRICT_PACKAGE_CLASSES: ReadonlySet<string> = new Set([
   "resistor",
@@ -183,7 +186,9 @@ function applyHardFilters(line: BomLine, part: Part): FilterResult {
   const dropReasons: string[] = [];
   const warnings: string[] = [];
 
-  if (part.stock <= 0) dropReasons.push("out of stock");
+  // Unknown stock (source reported none) is not evidence of zero stock — keep
+  // the part and let buildCandidate attach a verify-warning instead.
+  if (part.stock <= 0 && !part.stockUnknown) dropReasons.push("out of stock");
 
   if (line.package) {
     if (!part.package || part.package.trim() === "") {
@@ -290,12 +295,17 @@ function buildCandidate(
   const warnings: string[] = [...extraWarnings];
   let score = tierWeight(part.tier);
 
-  score += Math.min(Math.max(part.stock, 0) / stockTarget, 1) * WEIGHT_STOCK_ADEQUACY_MAX;
-  if (part.stock > stockTarget) {
-    // log10-scaled depth bonus: maxes out at 100× the stock target.
-    score += Math.min(WEIGHT_STOCK_DEPTH_MAX, Math.log10(part.stock / stockTarget) * 5);
+  if (part.stockUnknown) {
+    // No stock points at all: a known-stocked part of the same tier still wins.
+    warnings.push(STOCK_UNKNOWN_WARNING);
+  } else {
+    score += Math.min(Math.max(part.stock, 0) / stockTarget, 1) * WEIGHT_STOCK_ADEQUACY_MAX;
+    if (part.stock > stockTarget) {
+      // log10-scaled depth bonus: maxes out at 100× the stock target.
+      score += Math.min(WEIGHT_STOCK_DEPTH_MAX, Math.log10(part.stock / stockTarget) * 5);
+    }
+    reasons.push(`${formatStock(part.stock)} in stock`);
   }
-  reasons.push(`${formatStock(part.stock)} in stock`);
   if (part.stock > 0 && part.stock < stockTarget) {
     warnings.push(
       `stock risk: ${part.stock} available vs ${stockTarget} wanted (${purchaseQty} needed × ${opts.stockMultiple}× buffer)`,
