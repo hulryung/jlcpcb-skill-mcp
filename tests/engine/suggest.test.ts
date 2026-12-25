@@ -156,7 +156,7 @@ describe("suggestForLine", () => {
     const searcher = stubSearcher({
       searchCapacitors: async (opts) => {
         received.push(opts);
-        return [makePart({ attributes: { Capacitance: "100nF" } })];
+        return [makePart({ attributes: { Capacitance: "100nF", "Voltage Rated": "50V" } })];
       },
     });
     const line = makeLine({

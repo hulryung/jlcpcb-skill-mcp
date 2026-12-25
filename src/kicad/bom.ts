@@ -110,6 +110,25 @@ function normalizeLcscValue(v: string): string | undefined {
   return m ? `C${m[1]}` : undefined;
 }
 
+/** Longest reference range expanded; anything larger is a typo, not a BOM row. */
+const MAX_REF_RANGE = 10_000;
+
+/**
+ * "R1-R4" → R1, R2, R3, R4. `kicad-cli sch export bom` collapses three or more
+ * consecutive references this way by default. Anything that is not a range of
+ * one prefix is returned as is.
+ */
+function expandRefRange(ref: string): string[] {
+  const m = /^(.*\D)(\d+)-(.*\D)(\d+)$/.exec(ref);
+  if (!m || m[1] !== m[3]) return [ref];
+  const from = Number(m[2]);
+  const to = Number(m[4]);
+  if (to <= from || to - from >= MAX_REF_RANGE) return [ref];
+  // Zero-padded designators ("R01-R04") keep their width.
+  const width = m[2]!.startsWith("0") ? m[2]!.length : 0;
+  return Array.from({ length: to - from + 1 }, (_, i) => m[1] + String(from + i).padStart(width, "0"));
+}
+
 /** Parse a KiCad BOM CSV export. One KicadComponent per individual reference. */
 export function parseBomCsv(text: string): KicadComponent[] {
   const rows = parseCsv(text, sniffDelimiter(text));
@@ -134,7 +153,7 @@ export function parseBomCsv(text: string): KicadComponent[] {
 
     const refsCell = cell(refIdx);
     if (!refsCell) continue;
-    const refs = refsCell.split(/[,;\s]+/).filter(Boolean);
+    const refs = refsCell.split(/[,;\s]+/).filter(Boolean).flatMap(expandRefRange);
 
     const value = cell(valueIdx);
     const footprint = cell(fpIdx);

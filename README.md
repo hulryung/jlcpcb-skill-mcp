@@ -256,7 +256,7 @@ The full doctrine, with per-component guidance and the output format, is the ski
 - jlcsearch is an **unofficial** mirror of JLCPCB data. Stock and prices are snapshots. **Check each part with `get_part` right before you order.**
 - The mirror currently returns no stock figure for many parts, common Basic passives included. They are kept and marked *stock unknown*. Check them on JLCPCB.
 - Text matching for ICs and connectors is a convenience. Verify the MPN and the datasheet; `needs_review` is that signal.
-- Schematics from KiCad 6 to 10 and common BOM CSV exports are supported. A sheet used several times in a hierarchy is counted once.
+- Schematics from KiCad 6 to 10 and common BOM CSV exports are supported. A sheet used several times in a hierarchy is counted once per use, under each use's own references; KiCad 6 files carry no such data, so there it is counted once and a warning says so.
 - This is an unofficial project, not affiliated with JLCPCB or LCSC.
 
 ## What's new in 0.4

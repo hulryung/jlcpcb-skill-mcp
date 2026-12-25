@@ -55,13 +55,13 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
-    "zod": "^3.25.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "esbuild": "^0.28.1",
-    "tsx": "^4.19.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
     "typescript": "^5.7.0",
-    "vitest": "^3.0.0"
+    "vitest": "^5.1.2"
   }
 }

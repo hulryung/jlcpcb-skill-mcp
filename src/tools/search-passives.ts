@@ -57,6 +57,7 @@ export function registerSearchPassives(server: McpServer, deps: ToolDeps): void 
           const parts = await deps.client.searchResistors({
             ohms: parsed.ohms,
             package: pkg,
+            ...(parsed.tolerancePct !== undefined ? { maxTolerance: parsed.tolerancePct / 100 } : {}),
             limit: cappedLimit,
           });
           return passivesResult(kind, value, formatOhms(parsed.ohms), pkg, parsed, parts);
@@ -69,6 +70,7 @@ export function registerSearchPassives(server: McpServer, deps: ToolDeps): void 
         const parts = await deps.client.searchCapacitors({
           farads: parsed.farads,
           package: pkg,
+          ...(parsed.voltage !== undefined ? { minVoltage: parsed.voltage } : {}),
           limit: cappedLimit,
         });
         return passivesResult(kind, value, formatFarads(parsed.farads), pkg, parsed, parts);
