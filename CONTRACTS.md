@@ -85,10 +85,13 @@ export function parseSExpr(text: string): SExpr[]
 // schematic.ts
 /** Extract placed symbols from .kicad_sch text (KiCad 6 to 10 format).
  *  opts.variant applies a KiCad 10 design variant (dnp, in_bom, field overrides; never Reference). */
-export function parseSchematic(text: string, opts?: { variant?: string }): KicadComponent[]
+export function parseSchematic(text: string, opts?: { variant?: string; instancePath?: string }): KicadComponent[]
+/** One parse of a file for any number of sheet instances — used by tools/common.ts to follow the hierarchy.
+ *  instancePath ("/<root uuid>/<sheet uuid>…") selects that placement's references and variants. */
+export function parseSheet(text: string): ParsedSheet
 /** Names of the KiCad 10 design variants defined in the text (empty for older files). */
 export function listVariants(text: string): string[]
-/** Sheetfile names of top-level (sheet ...) nodes — used by tools/common.ts to follow hierarchy. */
+/** Sheetfile names of top-level (sheet ...) nodes */
 export function listSheetFiles(text: string): string[]
 // - skip power symbols (lib_id "power:*") and symbols with "#" refs (#PWR, #FLG)
 // - read properties: Reference, Value, Footprint, plus LCSC/"LCSC Part"/JLCPCB → lcsc
@@ -133,7 +136,8 @@ export function rankCandidates(line: BomLine, parts: Part[], opts: SuggestOption
 // Hard filters (drop): stock <= 0 (unless part.stockUnknown — unreported stock is kept with a warning and no stock score); package mismatch when line.package is known
 //   (case-insensitive; allow part.package aliases "0603"=="R0603"); spec mismatch:
 //   resistance must equal parsed ohms (±0.5%), capacitance equal ±5% or standard E-series neighbor,
-//   tolerance stricter-or-equal when line specifies one.
+//   tolerance stricter-or-equal when line specifies one; capacitor voltage rating >= the line's,
+//   and C0G/NP0 when the line asks for it (unknown voltage/dielectric → warning + needs_review).
 // Score (document weights as named consts):
 //   tier: basic +100, preferred +60, extended +0
 //   stock adequacy: needed = boardQty × qtyPerBoard × stockMultiple;

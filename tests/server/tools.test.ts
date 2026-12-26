@@ -416,6 +416,42 @@ describe("find_alternatives", () => {
     }
   });
 
+  it("holds capacitor alternatives to the original's voltage and dielectric", async () => {
+    const stub = new StubClient();
+    const mlcc = (lcscId: number, volts: string, tc: string): Part =>
+      makePart({
+        lcscId,
+        mfr: `CAP-${lcscId}`,
+        category: "Capacitors",
+        subcategory: "MLCC",
+        description: `1nF ${volts} ${tc} 0603`,
+        attributes: { Capacitance: "1nF", "Voltage Rated": volts, "Temperature Coefficient": tc },
+      });
+    stub.addPart(mlcc(1, "50V", "C0G"));
+    stub.searchCapacitorsResult = [mlcc(2, "16V", "C0G"), mlcc(3, "50V", "X7R"), mlcc(4, "100V", "NP0")];
+    const client = await setup(stub);
+
+    const { data } = splitResult(await callTool(client, "find_alternatives", { lcsc: "C1" }));
+    expect(stub.searchCapacitorsCalls[0].minVoltage).toBe(50);
+    expect(data.alternatives.map((a: any) => a.lcsc)).toEqual(["C4"]);
+  });
+
+  it("flags text-search hits for a resistor whose value could not be read", async () => {
+    const stub = new StubClient();
+    const part = (lcscId: number, mfr: string, description: string, category: string): Part =>
+      makePart({ lcscId, mfr, description, category, subcategory: "", attributes: undefined });
+    stub.addPart(part(1, "RES-ARRAY-1", "Resistor network", "Resistors"));
+    stub.searchComponentsResult = [
+      part(2, "RES-ARRAY-2", "Resistor network", "Resistors"),
+      part(3, "RES-IC", "Voltage regulator", "Power Management"),
+    ];
+    const client = await setup(stub);
+
+    const { data } = splitResult(await callTool(client, "find_alternatives", { lcsc: "C1" }));
+    expect(data.alternatives.map((a: any) => a.lcsc)).toEqual(["C2"]);
+    expect(data.alternatives[0].warnings.join()).toContain("not a verified drop-in");
+  });
+
   it("lists same-part-number sources first and flags family siblings as unverified", async () => {
     const stub = new StubClient();
     const ic = (lcscId: number, mfr: string, over: Partial<Part> = {}): Part =>
@@ -936,6 +972,17 @@ describe("estimate_assembly_cost", () => {
     expect(data.parts[0].lcsc).toBe("C25804");
     expect(data.cost.componentCostTotal).toBeCloseTo(0.022, 5);
     expect(summary).toContain("NOT FOUND: abc (invalid LCSC format)");
+  });
+
+  it("tells a failed lookup from a malformed number", async () => {
+    const stub = new StubClient();
+    stub.failWith = new Error("jlcsearch: rate limited (429)");
+    const client = await setup(stub);
+    const res = await callTool(client, "estimate_assembly_cost", {
+      parts: [{ lcsc: "C25804", qty_per_board: 1 }],
+      board_qty: 5,
+    });
+    expectError(res, /C25804 \(lookup failed: jlcsearch: rate limited \(429\)\)/);
   });
 
   it("is an error only when nothing resolves (M5)", async () => {

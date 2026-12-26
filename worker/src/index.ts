@@ -78,6 +78,8 @@ interface Part {
   category?: string;
   subcategory?: string;
   stock: number;
+  /** The live source reported no stock figure; `stock` is 0 but means "unknown". */
+  stockUnknown?: boolean;
   tier: PartTier;
   priceBreaks: PriceBreak[];
   unitPrice: number | null;
@@ -285,17 +287,22 @@ async function getPart(env: Env, lcsc: string): Promise<Part | null> {
       const data = (await r.json()) as { components?: Array<Record<string, unknown>> };
       const hit = (data.components ?? []).find((c) => String(c.lcsc) === id);
       if (hit) {
-        // jlcsearch returns price as a JSON-string of breaks; tier from is_basic/is_preferred.
-        let pb: PriceBreak[] = [];
-        try {
-          pb = (JSON.parse(String(hit.price)) as PriceBreak[]).map((b) => ({
-            qFrom: b.qFrom,
-            qTo: b.qTo ?? null,
-            price: b.price,
-          }));
-        } catch {
-          pb = [];
+        // tier from is_basic/is_preferred.
+        // The API moved from a JSON string to "1-999:0.0014,1000-:0.0011"; read both.
+        let pb = parsePriceBreaks(String(hit.price ?? ""));
+        if (pb.length === 0) {
+          try {
+            pb = (JSON.parse(String(hit.price)) as PriceBreak[]).map((b) => ({
+              qFrom: b.qFrom,
+              qTo: b.qTo ?? null,
+              price: b.price,
+            }));
+          } catch {
+            pb = [];
+          }
         }
+        const stock = Number(hit.stock);
+        const stockUnknown = hit.stock == null || hit.stock === "" || !Number.isFinite(stock);
         const tier: PartTier = hit.is_basic ? "basic" : hit.is_preferred ? "preferred" : "extended";
         return {
           lcsc: `C${id}`,
@@ -305,7 +312,8 @@ async function getPart(env: Env, lcsc: string): Promise<Part | null> {
           package: String(hit.package ?? ""),
           category: hit.category ? String(hit.category) : undefined,
           subcategory: hit.subcategory ? String(hit.subcategory) : undefined,
-          stock: Number(hit.stock ?? 0),
+          stock: stockUnknown ? 0 : stock,
+          ...(stockUnknown ? { stockUnknown: true } : {}),
           tier,
           priceBreaks: pb,
           unitPrice: pb.length ? pb[0].price : null,

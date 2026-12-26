@@ -67,17 +67,22 @@ export function registerFindAlternatives(server: McpServer, deps: ToolDeps): voi
           dnp: false,
         };
 
+        // Only a search on the parsed value yields verified substitutes. A passive
+        // whose value could not be read goes through the text search like the rest.
+        const byValue = parsed !== undefined;
         let pool: Part[];
         if (cls === "resistor" && parsed?.kind === "resistance") {
           pool = await deps.client.searchResistors({
             ohms: parsed.ohms,
             package: line.package,
+            ...(parsed.tolerancePct !== undefined ? { maxTolerance: parsed.tolerancePct / 100 } : {}),
             limit: 50,
           });
         } else if (cls === "capacitor" && parsed?.kind === "capacitance") {
           pool = await deps.client.searchCapacitors({
             farads: parsed.farads,
             package: line.package,
+            ...(parsed.voltage !== undefined ? { minVoltage: parsed.voltage } : {}),
             limit: 50,
           });
         } else {
@@ -100,7 +105,7 @@ export function registerFindAlternatives(server: McpServer, deps: ToolDeps): voi
         // search, but everything else must be constrained to the target's own
         // component class — and its catalog category when that narrows further —
         // so an alternative is at least the same kind of component.
-        if (cls !== "resistor" && cls !== "capacitor") {
+        if (!byValue) {
           const sameClass = others.filter((p) => classifyPart(p) === cls);
           others = sameClass;
           if (target.category) {
@@ -117,7 +122,7 @@ export function registerFindAlternatives(server: McpServer, deps: ToolDeps): voi
         // which also returns family siblings (AMS1117-5.0 for AMS1117-3.3).
         // Only the same part number from another source is a known drop-in:
         // list those first and say so plainly about the rest.
-        if (cls !== "resistor" && cls !== "capacitor" && target.mfr.trim() !== "") {
+        if (!byValue && target.mfr.trim() !== "") {
           const wanted = normalizeMpn(target.mfr);
           const same = candidates.filter((c) => normalizeMpn(c.part.mfr) === wanted);
           const different = candidates
@@ -184,8 +189,13 @@ function specValue(p: Part, cls: ComponentClass): string | undefined {
 }
 
 function parsedSpec(p: Part, cls: ComponentClass): ParsedValue | undefined {
-  const raw = specValue(p, cls);
-  if (!raw || (cls !== "resistor" && cls !== "capacitor")) return undefined;
+  const value = specValue(p, cls);
+  if (!value || (cls !== "resistor" && cls !== "capacitor")) return undefined;
+  // A substitute must also hold the original's tolerance, voltage and dielectric.
+  const attrs = p.attributes ?? {};
+  const raw = [value, attrs["Tolerance"], attrs["Voltage Rated"], attrs["Temperature Coefficient"]]
+    .filter(Boolean)
+    .join(" ");
   try {
     const parsed = parseValue(raw, cls);
     return parsed.kind === "resistance" || parsed.kind === "capacitance" ? parsed : undefined;

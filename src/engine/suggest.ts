@@ -206,6 +206,9 @@ export async function suggestForLine(
       "value could not be verified from part data — confirm spec before ordering",
     );
   }
+  if (chosen.warnings.some((w) => /^(?:voltage rating|dielectric) (?:unverified|differs)/.test(w))) {
+    reviewReasons.push("capacitor voltage rating or dielectric not confirmed — check the part data");
+  }
   if (chosen.unitPriceAtQty === null || chosen.unitPriceAtQty === 0) {
     reviewReasons.push("chosen candidate has zero/unknown price — verify pricing");
   }

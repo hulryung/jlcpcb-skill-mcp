@@ -83,7 +83,7 @@ export function parseValue(value: string, cls: ComponentClass): ParsedValue {
  * U+2126 ohm sign, U+03A9/U+03C9 greek omegas, U+00B5 micro, U+03BC greek mu.
  */
 const PURE_UNIT_RE =
-  /^(?:[pnuµμmkg]?(?:Ω|Ω|ω|ohms?|f|h|hz|w)|[kmgr](?:Ω|Ω)?)$/i;
+  /^(?:[pnuµμmkg]?(?:Ω|Ω|ω|ohms?|f|h|hz|w)|[kmgr](?:Ω|Ω|r)?)$/i;
 
 const BARE_NUMBER_RE = /^\d*\.?\d+$/;
 
@@ -126,12 +126,14 @@ function tolFromToken(tok: string): number | undefined {
 }
 
 // U+03A9 greek omega, U+03C9 lowercase omega, U+2126 ohm sign
-function resMultiplier(m: string | undefined): number {
+function resMultiplier(m: string | undefined, hasUnit = false): number {
+  // "10mΩ" / "5mR" is milliohms (current shunts); only a bare "10m" is read as mega.
+  if (m === "m" && hasUnit) return 1e-3;
   switch ((m ?? "").toLowerCase()) {
     case "k":
       return 1e3;
     case "m":
-      return 1e6; // both "m" and "M" conventionally mean mega on resistor values
+      return 1e6; // a bare "m" conventionally means mega on resistor values, like "M"
     case "g":
       return 1e9;
     default:
@@ -145,10 +147,10 @@ function resMultiplier(m: string | undefined): number {
  */
 function resistanceToken(tok: string): { ohms: number; explicit: boolean } | null {
   const t = tok.replace(/Ω/g, "Ω");
-  let m = t.match(/^(\d+(?:\.\d+)?)\s*([kmgrΩω])?\s*(Ω|ω|ohms?)?$/i);
+  let m = t.match(/^(\d+(?:\.\d+)?)\s*([kmgrΩω])?\s*(Ω|ω|ohms?|r)?$/i);
   if (m) {
     return {
-      ohms: Number(m[1]) * resMultiplier(m[2]),
+      ohms: Number(m[1]) * resMultiplier(m[2], m[3] !== undefined),
       explicit: m[2] !== undefined || m[3] !== undefined,
     };
   }

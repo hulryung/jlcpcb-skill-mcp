@@ -71,6 +71,8 @@ const CAP_MULT: Record<string, number> = {
 const OHM_UNIT_RE = /(?:Ω|Ω|ohms?)\s*$/i;
 const RES_DESC_RE = /(\d+(?:\.\d+)?)\s*([pnuµμmkKMG])?\s*(?:Ω|Ω|[Oo][Hh][Mm][Ss]?\b)/;
 const CAP_DESC_RE = /(\d+(?:\.\d+)?)\s*([pPnNuUµμm])F(?![A-Za-z])/;
+const VOLT_RE = /(\d+(?:\.\d+)?)\s*([kK])?V(?![A-Za-z0-9])/;
+const DIELECTRIC_RE = /\b(C0G|NP0|NPO|X5R|X6S|X7R|X7S|X7T|Y5V|Z5U)\b/i;
 const TOL_RE = /±\s*(\d+(?:\.\d+)?)\s*%/;
 
 function parseResistanceText(text: string): number | undefined {
@@ -130,6 +132,29 @@ function partTolerancePct(part: Part): number | undefined {
   }
   const m = TOL_RE.exec(part.description);
   return m ? Number(m[1]) : undefined;
+}
+
+/** Rated voltage of a capacitor, from its attributes or its description. */
+function partVoltage(part: Part): number | undefined {
+  for (const text of [attrValue(part, /voltage/i), part.description]) {
+    const m = text === undefined ? null : VOLT_RE.exec(text);
+    if (m) return Number(m[1]) * (m[2] ? 1000 : 1);
+  }
+  return undefined;
+}
+
+/** "NP0" and "NPO" are other names for C0G. */
+function canonicalDielectric(text: string): string {
+  const d = text.toUpperCase();
+  return d === "NP0" || d === "NPO" ? "C0G" : d;
+}
+
+function partDielectric(part: Part): string | undefined {
+  for (const text of [attrValue(part, /temperature coefficient|dielectric/i), part.description]) {
+    const m = text === undefined ? null : DIELECTRIC_RE.exec(text);
+    if (m) return canonicalDielectric(m[1]);
+  }
+  return undefined;
 }
 
 function relEqual(a: number, b: number, tol: number): boolean {
@@ -227,6 +252,26 @@ function applyHardFilters(line: BomLine, part: Part): FilterResult {
       warnings.push("value unverified — could not read capacitance from part data");
     } else if (!relEqual(farads, parsed.farads, CAPACITANCE_REL_TOL)) {
       dropReasons.push(`capacitance mismatch: part is ${farads}F, line wants ${parsed.farads}F`);
+    }
+    if (parsed.voltage !== undefined) {
+      const rating = partVoltage(part);
+      if (rating === undefined) {
+        warnings.push(`voltage rating unverified — line wants ${parsed.voltage}V`);
+      } else if (rating < parsed.voltage) {
+        dropReasons.push(`voltage rating too low: part is ${rating}V, line wants ${parsed.voltage}V`);
+      }
+    }
+    if (parsed.dielectric !== undefined) {
+      const want = canonicalDielectric(parsed.dielectric);
+      const have = partDielectric(part);
+      if (have === undefined) {
+        warnings.push(`dielectric unverified — line wants ${want}`);
+      } else if (have !== want && want === "C0G") {
+        // C0G is asked for where drift matters (timing, filters, RF).
+        dropReasons.push(`dielectric mismatch: part is ${have}, line wants ${want}`);
+      } else if (have !== want && have !== "C0G") {
+        warnings.push(`dielectric differs: part is ${have}, line wants ${want}`);
+      }
     }
   }
 

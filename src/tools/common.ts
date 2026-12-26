@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { BomLine, Candidate, ComponentClass, KicadComponent, LineSuggestion, Part } from "../types.js";
 import type { PartSearcher } from "../engine/index.js";
-import { groupBom, listSheetFiles, listVariants, parseBomCsv, parseSchematic } from "../kicad/index.js";
+import { groupBom, parseBomCsv, parseSheet, type ParsedSheet } from "../kicad/index.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { fileURLToPath } from "node:url";
 import { pickSchematic, resolveExisting, type BasesProvider } from "../paths.js";
@@ -143,6 +143,7 @@ export function formatOhms(ohms: number): string {
   const scale = (n: number): string => String(Math.round(n * 100) / 100);
   if (ohms >= 1e6) return `${scale(ohms / 1e6)}MΩ`;
   if (ohms >= 1e3) return `${scale(ohms / 1e3)}kΩ`;
+  if (ohms > 0 && ohms < 0.1) return `${scale(ohms * 1e3)}mΩ`;
   return `${scale(ohms)}Ω`;
 }
 
@@ -284,10 +285,12 @@ export type LoadResult =
   | { ok: false; message: string };
 
 /**
- * Parse a root schematic and recursively follow its hierarchical sheet files
- * (listSheetFiles → Sheetfile names, resolved relative to the including file).
- * Each file is parsed once (cycle-guard on resolved absolute paths); missing
- * or unparseable sheets are skipped with a warning instead of failing.
+ * Parse a root schematic and recursively follow its hierarchical sheets
+ * (Sheetfile names, resolved relative to the including file). A sheet file
+ * placed several times contributes its parts once per placement, under the
+ * references KiCad recorded for that instance; files without instance data
+ * (KiCad 6, or never annotated) are counted once, with a warning. Missing or
+ * unparseable sheets are skipped with a warning instead of failing.
  */
 async function loadSchematicComponents(
   rootAbs: string,
@@ -296,57 +299,81 @@ async function loadSchematicComponents(
   variants: string[],
   variant?: string,
 ): Promise<KicadComponent[]> {
-  const noteVariants = (text: string): void => {
-    try {
-      for (const v of listVariants(text)) {
-        if (!variants.some((n) => n.toLowerCase() === v.toLowerCase())) variants.push(v);
-      }
-    } catch {
-      // variant listing is best-effort
-    }
-  };
-  const components = parseSchematic(rootText, { variant });
-  noteVariants(rootText);
-  const visited = new Set<string>([rootAbs]);
-  let followed = 0;
-  let repeated = false;
+  const components: KicadComponent[] = [];
+  /** Parsed once per file; null = missing or unparseable (already warned about). */
+  const files = new Map<string, ParsedSheet | null>();
+  const counted = new Set<string>();
+  let countedOnce = false;
 
-  const follow = async (fromAbs: string, fromText: string): Promise<void> => {
-    let sheetNames: string[];
+  const load = async (abs: string, name: string): Promise<ParsedSheet | null> => {
+    const known = files.get(abs);
+    if (known !== undefined) return known;
+    let sheet: ParsedSheet | null = null;
+    let text: string | undefined;
     try {
-      sheetNames = listSheetFiles(fromText);
+      text = await readFile(abs, "utf8");
     } catch {
-      return; // sheet detection failed — keep what we parsed so far
+      warnings.push(`sheet file not found: ${name} — skipped`);
     }
-    for (const name of sheetNames) {
-      const sheetAbs = path.resolve(path.dirname(fromAbs), name);
-      if (visited.has(sheetAbs)) {
-        repeated = true; // multi-instance sheet or an include cycle
-        continue;
-      }
-      visited.add(sheetAbs);
-      let sheetText: string;
+    if (text !== undefined) {
       try {
-        sheetText = await readFile(sheetAbs, "utf8");
-      } catch {
-        warnings.push(`sheet file not found: ${name} — skipped`);
-        continue;
-      }
-      try {
-        components.push(...parseSchematic(sheetText, { variant }));
-        noteVariants(sheetText);
+        sheet = parseSheet(text);
       } catch (e) {
         warnings.push(`could not parse sheet ${name} — skipped (${errorMessage(e)})`);
+      }
+    }
+    files.set(abs, sheet);
+    return sheet;
+  };
+
+  const visit = async (
+    abs: string,
+    sheet: ParsedSheet,
+    instancePath: string | undefined,
+    ancestors: readonly string[],
+    flags: { dnp: boolean; inBom: boolean },
+  ): Promise<void> => {
+    const known = instancePath !== undefined && sheet.hasInstance(instancePath);
+    // Without per-instance references a second pass would only repeat the first.
+    // A file with no parts of its own is still walked, for the sheets below it.
+    const repeat = counted.has(abs);
+    if (repeat && !known && (instancePath === undefined || sheet.components().length > 0)) {
+      countedOnce = true;
+      return;
+    }
+    counted.add(abs);
+    for (const v of sheet.variants) {
+      if (!variants.some((n) => n.toLowerCase() === v.toLowerCase())) variants.push(v);
+    }
+    if (flags.inBom) {
+      for (const c of sheet.components({ variant, instancePath })) {
+        components.push(flags.dnp ? { ...c, dnp: true } : c);
+      }
+    }
+    const chain = [...ancestors, abs];
+    for (const ref of sheet.sheets) {
+      const childAbs = path.resolve(path.dirname(abs), ref.file);
+      if (chain.includes(childAbs)) {
+        countedOnce = true; // include cycle
         continue;
       }
-      followed += 1;
-      await follow(sheetAbs, sheetText);
+      const child = await load(childAbs, ref.file);
+      if (!child) continue;
+      const childPath = instancePath !== undefined && ref.uuid ? `${instancePath}/${ref.uuid}` : undefined;
+      await visit(childAbs, child, childPath, chain, {
+        dnp: flags.dnp || ref.dnp,
+        inBom: flags.inBom && ref.inBom,
+      });
     }
   };
 
-  await follow(rootAbs, rootText);
+  const root = parseSheet(rootText);
+  files.set(rootAbs, root);
+  await visit(rootAbs, root, root.uuid ? `/${root.uuid}` : undefined, [], { dnp: false, inBom: true });
+
+  const followed = [...files.values()].filter((f) => f !== null).length - 1;
   if (followed > 0) warnings.unshift(`followed ${followed} hierarchical sheet(s)`);
-  if (repeated) warnings.push("multi-instance sheets are counted once");
+  if (countedOnce) warnings.push("multi-instance sheets are counted once");
   return components;
 }
 

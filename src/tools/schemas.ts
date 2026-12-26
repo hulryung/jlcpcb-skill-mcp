@@ -73,7 +73,7 @@ export const OUT = {
       .array(obj({ qFrom: z.number(), qTo: z.number().nullable(), price: z.number() }))
       .optional()
       .describe("Quantity price breaks, ascending"),
-    attributes: z.record(z.string()).optional(),
+    attributes: z.record(z.string(), z.string()).optional(),
   }),
 
   findAlternatives: obj({ target: partBrief, alternatives: z.array(candidate) }),
@@ -129,7 +129,7 @@ export const OUT = {
   importPart: obj({
     project: z.string().optional(),
     engine: obj({ version: z.string(), path: z.string() }).optional().describe("The kicad-lcsc-manager engine that ran"),
-    library: z.record(z.unknown()).optional(),
+    library: z.record(z.string(), z.unknown()).optional(),
     results: z.array(
       obj({
         lcsc: z.string(),

@@ -67,6 +67,22 @@ export interface ParseOptions {
    * Matched case-insensitively; unknown names leave the base design.
    */
   variant?: string;
+  /**
+   * The sheet instance to read ("/<root uuid>/<sheet uuid>…"). A sheet file
+   * used several times holds one reference (and variant set) per instance.
+   */
+  instancePath?: string;
+}
+
+/** The `(path "…" (reference …) …)` list of a placed symbol for one sheet instance (KiCad 7+). */
+function instanceNode(node: SExpr[], instancePath: string): SExpr[] | undefined {
+  for (const instances of childLists(node, "instances")) {
+    for (const project of childLists(instances, "project")) {
+      const hit = childLists(project, "path").find((p) => p[1] === instancePath);
+      if (hit) return hit;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -83,14 +99,16 @@ function variantNodes(node: SExpr[]): SExpr[][] {
   return out;
 }
 
-function findVariant(node: SExpr[], name: string): SExpr[] | undefined {
+function findVariant(node: SExpr[], name: string, instance?: SExpr[]): SExpr[] | undefined {
   const want = name.trim().toLowerCase();
-  return variantNodes(node).find((v) => (atomAt(childList(v, "name"), 1) ?? "").trim().toLowerCase() === want);
+  const variants = instance ? childLists(instance, "variant") : variantNodes(node);
+  return variants.find((v) => (atomAt(childList(v, "name"), 1) ?? "").trim().toLowerCase() === want);
 }
 
 function readSymbolInstance(node: SExpr[], opts: ParseOptions = {}): KicadComponent | null {
   const libId = atomAt(childList(node, "lib_id"), 1) ?? "";
-  const variant = opts.variant ? findVariant(node, opts.variant) : undefined;
+  const instance = opts.instancePath ? instanceNode(node, opts.instancePath) : undefined;
+  const variant = opts.variant ? findVariant(node, opts.variant, instance) : undefined;
 
   const properties: Record<string, string> = {};
   for (const prop of childLists(node, "property")) {
@@ -107,6 +125,8 @@ function readSymbolInstance(node: SExpr[], opts: ParseOptions = {}): KicadCompon
     }
   }
 
+  const instanceRef = atomAt(instance && childList(instance, "reference"), 1);
+  if (instanceRef) properties["Reference"] = instanceRef;
   const reference = properties["Reference"] ?? "";
   if (!reference || reference.startsWith("#")) return null; // #PWR, #FLG…
   if (libId.toLowerCase().startsWith("power:")) return null;
@@ -143,8 +163,10 @@ function schematicRoot(text: string): SExpr[] {
 
 /** Extract placed symbols from .kicad_sch text. Multi-unit parts collapse to one entry. */
 export function parseSchematic(text: string, opts: ParseOptions = {}): KicadComponent[] {
-  const root = schematicRoot(text);
+  return componentsOf(schematicRoot(text), opts);
+}
 
+function componentsOf(root: SExpr[], opts: ParseOptions): KicadComponent[] {
   const byRef = new Map<string, KicadComponent>();
   for (const node of root) {
     if (!isList(node) || node[0] !== "symbol") continue;
@@ -194,9 +216,57 @@ export function listSheetFiles(text: string): string[] {
   return files;
 }
 
+/** One hierarchical sheet placed on a schematic. */
+export interface SheetRef {
+  file: string;
+  /** Path component identifying this placement; absent in files without uuids. */
+  uuid?: string;
+  /** The sheet's own flags, which apply to everything below it. */
+  dnp: boolean;
+  inBom: boolean;
+}
+
+export interface ParsedSheet {
+  uuid?: string;
+  sheets: SheetRef[];
+  variants: string[];
+  /** Whether the file records references for this instance path. */
+  hasInstance(instancePath: string): boolean;
+  components(opts?: ParseOptions): KicadComponent[];
+}
+
+/** Parse one schematic file once, for reading any number of its sheet instances. */
+export function parseSheet(text: string): ParsedSheet {
+  const root = schematicRoot(text);
+  const sheets: SheetRef[] = [];
+  for (const node of root) {
+    if (!isList(node) || node[0] !== "sheet") continue;
+    const file = childLists(node, "property")
+      .find((p) => ["sheetfile", "sheet file"].includes((atomAt(p, 1) ?? "").trim().toLowerCase()));
+    const name = atomAt(file, 2)?.trim();
+    if (!name) continue;
+    sheets.push({
+      file: name,
+      uuid: atomAt(childList(node, "uuid"), 1),
+      dnp: atomAt(childList(node, "dnp"), 1) === "yes",
+      inBom: atomAt(childList(node, "in_bom"), 1) !== "no",
+    });
+  }
+  return {
+    uuid: atomAt(childList(root, "uuid"), 1),
+    sheets,
+    variants: variantsOf(root),
+    hasInstance: (p) => root.some((n) => isList(n) && n[0] === "symbol" && instanceNode(n, p) !== undefined),
+    components: (opts = {}) => componentsOf(root, opts),
+  };
+}
+
 /** Names of the KiCad 10 design variants a schematic sheet defines, in file order. */
 export function listVariants(text: string): string[] {
-  const root = schematicRoot(text);
+  return variantsOf(schematicRoot(text));
+}
+
+function variantsOf(root: SExpr[]): string[] {
   const names: string[] = [];
   for (const node of root) {
     if (!isList(node) || node[0] !== "symbol") continue;

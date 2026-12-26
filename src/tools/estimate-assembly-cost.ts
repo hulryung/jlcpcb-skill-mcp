@@ -3,7 +3,17 @@ import { out } from "./schemas.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Candidate, LineSuggestion, Part } from "../types.js";
 import { estimateCost, unitPriceAtQty } from "../engine/index.js";
+import { toLcscId } from "../jlc/normalize.js";
 import { err, errorMessage, formatUsd, ok, type ToolDeps, READ_ONLY_REMOTE } from "./common.js";
+
+function isLcscNumber(text: string): boolean {
+  try {
+    toLcscId(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function registerEstimateAssemblyCost(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
@@ -42,10 +52,12 @@ export function registerEstimateAssemblyCost(server: McpServer, deps: ToolDeps):
           let part: Part | null;
           try {
             part = await deps.client.getPart(lcsc);
-          } catch {
-            // e.g. getPart("abc") throws on malformed LCSC numbers — skip the
-            // token and keep costing the rest instead of aborting the estimate.
-            notFound.push(`${lcsc} (invalid LCSC format)`);
+          } catch (e) {
+            // Skip the part and keep costing the rest, but say which it was: a
+            // malformed number is a typo, an API failure is worth retrying.
+            notFound.push(
+              isLcscNumber(lcsc) ? `${lcsc} (lookup failed: ${errorMessage(e)})` : `${lcsc} (invalid LCSC format)`,
+            );
             continue;
           }
           if (!part) {

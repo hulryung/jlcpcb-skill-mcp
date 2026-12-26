@@ -137,7 +137,8 @@ export class JlcClient {
       .filter(
         (p) =>
           packageMatches(p.package, opts.package) &&
-          p.stock >= (opts.minStock ?? 0) &&
+          // Unreported stock is not zero stock: keep it, flagged, for the caller to check.
+          (p.stockUnknown || p.stock >= (opts.minStock ?? 0)) &&
           tierMatches(p.tier, opts.tier),
       )
       .sort(byStockDesc)
