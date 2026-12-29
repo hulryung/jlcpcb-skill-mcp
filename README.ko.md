@@ -218,10 +218,10 @@ KiCad 10 회로도는 변형(variant)을 정의할 수 있습니다. 같은 보�
 <details>
 <summary><b>Cloudflare D1 호스팅 카탈로그</b> (다운로드 없음)</summary>
 
-[Cloudflare Worker](worker/)가 재고가 있는 JLCPCB 카탈로그 전체(약 69만 3천 개)를 제공합니다. 설치할 때 서버가 이쪽을 보게 하세요.
+[Cloudflare Worker](worker/)가 재고가 있는 JLCPCB 카탈로그 전체(약 75만 5천 개)를 제공합니다. 설치할 때 서버가 이쪽을 보게 하세요.
 
 ```bash
-npx -y github:hulryung/jlcpcb-skill-mcp setup --api-url https://jlcpcb-parts-api.dkkang7484.workers.dev
+npx -y github:hulryung/jlcpcb-skill-mcp setup --api-url https://jlcpcb-parts-api.hulryung.workers.dev
 ```
 
 서버 환경 변수에 `JLCPCB_API_URL`을 주는 것과 같습니다. KiCad 파일 도구는 그대로 로컬에서 돌고 부품 데이터만 D1에서 옵니다. `get_part`는 최신 재고와 preferred 등급을 위해 jlcsearch를 실시간 조회합니다. 직접 배포하려면 `npm run build:d1-db`를 실행하고 [worker/README.md](worker/README.md)를 따르세요. D1 무료 플랜에 들어갑니다(500 MB 중 약 330 MB).
