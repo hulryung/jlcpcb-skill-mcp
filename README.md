@@ -218,10 +218,10 @@ By default the server queries the public [jlcsearch](https://github.com/tscircui
 <details>
 <summary><b>Hosted catalog on Cloudflare D1</b> (no download)</summary>
 
-A [Cloudflare Worker](worker/) serves the full in-stock JLCPCB catalog (about 693k parts). Point the server at it during setup:
+A [Cloudflare Worker](worker/) serves the full in-stock JLCPCB catalog (about 755k parts). Point the server at it during setup:
 
 ```bash
-npx -y github:hulryung/jlcpcb-skill-mcp setup --api-url https://jlcpcb-parts-api.dkkang7484.workers.dev
+npx -y github:hulryung/jlcpcb-skill-mcp setup --api-url https://jlcpcb-parts-api.hulryung.workers.dev
 ```
 
 This is the same as setting `JLCPCB_API_URL` in the server's environment. The KiCad file tools still run locally; only the parts data comes from D1, and `get_part` asks live jlcsearch for fresh stock and the preferred tier. To deploy your own, run `npm run build:d1-db` and follow [worker/README.md](worker/README.md). It fits the D1 free plan (about 330 MB of 500 MB).

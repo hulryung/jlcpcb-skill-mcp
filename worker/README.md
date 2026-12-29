@@ -4,8 +4,11 @@ Serves the JLCPCB catalog from D1 so teammates get catalog search with **no
 local download**. Returns the project's `Part` JSON; the MCP server consumes it
 by setting `JLCPCB_API_URL` (see below).
 
-**Live instance:** `https://jlcpcb-parts-api.dkkang7484.workers.dev`
-(692,802 in-stock parts; ~330 MB in D1, inside the free-plan 500 MB limit.)
+**Live instance:** `https://jlcpcb-parts-api.hulryung.workers.dev`
+(755,320 in-stock parts, imported 2026-12-29; ~397 MB in D1, inside the free-plan 500 MB limit.)
+
+The earlier instance at `jlcpcb-parts-api.dkkang7484.workers.dev` still answers
+but no longer gets updates.
 
 ## Endpoints
 
@@ -17,15 +20,15 @@ by setting `JLCPCB_API_URL` (see below).
 `/health` returns `{ ok: true }` (no row count — see "Read budget").
 
 ```bash
-curl https://jlcpcb-parts-api.dkkang7484.workers.dev/health
-curl "https://jlcpcb-parts-api.dkkang7484.workers.dev/resistors?ohms=10000&package=0603&limit=3"
+curl https://jlcpcb-parts-api.hulryung.workers.dev/health
+curl "https://jlcpcb-parts-api.hulryung.workers.dev/resistors?ohms=10000&package=0603&limit=3"
 ```
 
 ## Point the MCP server at it (teammates — no DB download)
 
 ```bash
 claude mcp add --scope user jlcpcb-parts \
-  -e JLCPCB_API_URL=https://jlcpcb-parts-api.dkkang7484.workers.dev \
+  -e JLCPCB_API_URL=https://jlcpcb-parts-api.hulryung.workers.dev \
   -- node /path/to/jlcpcb-skill-mcp/dist/index.js
 ```
 
@@ -65,6 +68,23 @@ then the same execute/deploy against `parts-d1-slice.sql`.
 The build step strips `BEGIN TRANSACTION`/`COMMIT`/`PRAGMA` (D1 rejects them)
 and the FTS shadow tables from the parts dump; the FTS index is built
 server-side afterward from the imported content table.
+
+### Importing with `cf`
+
+The `cf` CLI has no bulk SQL import, but its migrations command does the job
+and remembers which files it has applied:
+
+```bash
+npm run build:d1-db
+python3 scripts/split-d1-sql.py ~/.cache/jlcpcb-parts/parts-d1.db /tmp/d1-sql 5
+cf d1 create --name jlcpcb-parts          # paste the uuid into wrangler.jsonc
+cf d1 migrations apply <uuid> --dir /tmp/d1-sql
+```
+
+The 2026-12-29 import (57 files, 755k rows) took about a minute. It stopped once
+with `D1 DB is overloaded` (429) before the last index files; running the last
+command again continued from there. With more than one Cloudflare account, set
+`CLOUDFLARE_ACCOUNT_ID`.
 
 ## Read budget (D1 free plan: 5M rows read / day)
 
